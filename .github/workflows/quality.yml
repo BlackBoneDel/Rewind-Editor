@@ -43,6 +43,7 @@ jobs:
         include:
           - { file: tests/e2e/webkit-audio-diagnostic.spec.ts, label: audio-independiente }
           - { file: tests/e2e/webkit-codec-diagnostic.spec.ts, label: codecs }
+          - { file: tests/e2e/webkit-decoder-diagnostic.spec.ts, label: decodificador }
           - { file: tests/e2e/media.spec.ts, label: media }
           - { file: tests/e2e/positive-offset.spec.ts, label: offset }
           - { file: tests/e2e/sync.spec.ts, label: sync }
