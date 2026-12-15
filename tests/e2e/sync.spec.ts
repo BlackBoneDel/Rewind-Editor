@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import {decodeIndependentAudio,firstAudible} from './helpers/independent-audio';
+import {decodeIndependentAudio,firstAudible,firstBrightFrame} from './helpers/independent-audio';
 
 // Fuente sintética VP8/Opus: destello blanco y tono de 1 kHz entre 1,0 y 1,2 s.
 for(const scenario of [
@@ -31,7 +31,8 @@ for(const scenario of [
     const [download]=await Promise.all([page.waitForEvent('download',{timeout:90_000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);
     const exportPath=(await download.path())!;const bytes=await readFile(exportPath);
     const independent=browserName==='webkit' ? decodeIndependentAudio(exportPath) : null;
-    const onset=await page.evaluate(async ({base64,expected,independentAudio})=>{
+    const expected=scenario.start+1-scenario.offset;
+    const onset=independent ? {video:firstBrightFrame(exportPath,30,expected),audio:firstAudible(independent.samples,independent.rate)} : await page.evaluate(async ({base64,expected})=>{
       const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'video/webm'}));
       try {
         const video=document.createElement('video');video.muted=true;video.src=url;
@@ -43,14 +44,13 @@ for(const scenario of [
           ctx.drawImage(video,0,0,16,9);const px=ctx.getImageData(0,0,16,9).data;let brightness=0;for(let i=0;i<px.length;i+=4)brightness+=px[i];brightness/=px.length/4;
           if(brightness>180){firstVideo=frame/30;break;}
         }
-        if(independentAudio!==undefined)return {video:firstVideo,audio:independentAudio};
         const audio=new AudioContext();try {
           const b=await audio.decodeAudioData(bytes.buffer.slice(0)),data=b.getChannelData(0),rate=b.sampleRate,window=Math.round(rate*.005);
           let firstAudio:number|null=null;for(let pos=0;pos+window<=data.length;pos+=window){let power=0;for(let i=pos;i<pos+window;i++)power+=data[i]*data[i];if(Math.sqrt(power/window)>.15){firstAudio=pos/rate;break;}}
           return {video:firstVideo,audio:firstAudio};
         }finally{await audio.close();}
       }finally{URL.revokeObjectURL(url);}
-    },{base64:bytes.toString('base64'),expected:scenario.start+1-scenario.offset,independentAudio:independent ? firstAudible(independent.samples,independent.rate) : undefined});
+    },{base64:bytes.toString('base64'),expected});
     expect(onset.video).not.toBeNull();expect(onset.audio).not.toBeNull();
     expect(Math.abs(onset.video!-(scenario.start+1-scenario.offset))).toBeLessThanOrEqual(.05);
     expect(Math.abs(onset.audio!-(scenario.start+1-scenario.offset))).toBeLessThanOrEqual(.05);

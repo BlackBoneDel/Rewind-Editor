@@ -17,3 +17,13 @@ export function firstAudible(samples:Float32Array,rate:number):number|null {
 export function tone(samples:Float32Array,rate:number,hz:number,from=.2,to=.8):number {
   let sin=0,cos=0;const start=Math.floor(rate*from),end=Math.min(samples.length,Math.floor(rate*to));for(let i=start;i<end;i++){const phase=2*Math.PI*hz*i/rate;sin+=samples[i]*Math.sin(phase);cos+=samples[i]*Math.cos(phase);}return 2*Math.hypot(sin,cos)/(end-start);
 }
+/** Mide fotogramas decodificados fuera del navegador para detectar el destello. */
+export function firstBrightFrame(path:string,fps:number,expected:number):number|null {
+  const executable=resolve('node_modules/@ffmpeg-installer/linux-x64/ffmpeg');
+  if (!existsSync(executable)) throw new Error('Falta FFmpeg para comprobar independientemente el vídeo exportado.');
+  const result=spawnSync(executable,['-v','error','-i',path,'-map','0:v:0','-vf','scale=16:9,format=gray','-vsync','0','-f','rawvideo','pipe:1'],{maxBuffer:64*1024*1024});
+  if(result.status!==0 || !result.stdout)throw new Error(result.error?.message ?? result.stderr?.toString() ?? 'Falló la decodificación independiente de vídeo.');
+  const frameSize=16*9,begin=Math.max(0,Math.floor((expected-.2)*fps)),end=Math.min(Math.floor(result.stdout.length/frameSize),Math.ceil((expected+.3)*fps));
+  for(let frame=begin;frame<end;frame++){let sum=0;for(let i=0;i<frameSize;i++)sum+=result.stdout[frame*frameSize+i];if(sum/frameSize>180)return frame/fps;}
+  return null;
+}
