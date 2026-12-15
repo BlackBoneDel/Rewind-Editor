@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: './tests/e2e',
   timeout: 45_000,
   fullyParallel: true,
-  workers: 2,
+  workers: kind==='webkit' ? 1 : 2,
   reporter: 'list',
   use: {
     ...devices[profiles[kind]],

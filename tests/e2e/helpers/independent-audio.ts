@@ -1,0 +1,19 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+/** Se usa únicamente en CI WebKit para evitar decodeAudioData con duración incorrecta. */
+export function decodeIndependentAudio(path:string): {samples:Float32Array;rate:number} {
+  const executable=resolve('node_modules/@ffmpeg-installer/linux-x64/ffmpeg');
+  if (!existsSync(executable)) throw new Error('Falta FFmpeg para comprobar independientemente el audio exportado.');
+  const result=spawnSync(executable,['-v','error','-i',path,'-map','0:a:0','-ac','1','-ar','48000','-f','f32le','pipe:1'],{maxBuffer:64*1024*1024});
+  if(result.status!==0 || !result.stdout)throw new Error(result.error?.message ?? result.stderr?.toString() ?? 'Falló la decodificación independiente.');
+  const samples=new Float32Array(result.stdout.length/4);for(let i=0;i<samples.length;i++)samples[i]=result.stdout.readFloatLE(i*4);
+  return {samples,rate:48000};
+}
+export function firstAudible(samples:Float32Array,rate:number):number|null {
+  const size=Math.round(rate*.005);for(let pos=0;pos+size<=samples.length;pos+=size){let power=0;for(let i=pos;i<pos+size;i++)power+=samples[i]*samples[i];if(Math.sqrt(power/size)>.15)return pos/rate;}return null;
+}
+export function tone(samples:Float32Array,rate:number,hz:number,from=.2,to=.8):number {
+  let sin=0,cos=0;const start=Math.floor(rate*from),end=Math.min(samples.length,Math.floor(rate*to));for(let i=start;i<end;i++){const phase=2*Math.PI*hz*i/rate;sin+=samples[i]*Math.sin(phase);cos+=samples[i]*Math.cos(phase);}return 2*Math.hypot(sin,cos)/(end-start);
+}

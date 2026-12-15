@@ -56,7 +56,7 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps webkit
-      - if: matrix.label == 'audio-independiente'
+      - if: contains(fromJSON('["audio-independiente","media","offset","sync"]'), matrix.label)
         run: npm install --no-save --legacy-peer-deps @ffmpeg-installer/linux-x64@4.1.0
       - run: bash scripts/ci-with-annotations.sh npx playwright test ${{ matrix.file }} --workers=1
         env:
@@ -79,6 +79,9 @@ jobs:
         run: bash scripts/ci-with-annotations.sh npx playwright install-deps ${{ matrix.browser }}
       - name: Descargar navegador
         run: bash scripts/ci-with-annotations.sh npx playwright install ${{ matrix.browser }}
+      - name: Instalar decodificador independiente de pruebas
+        if: matrix.browser == 'webkit'
+        run: npm install --no-save --legacy-peer-deps @ffmpeg-installer/linux-x64@4.1.0
       - name: Ejecutar pruebas de navegador
         run: bash scripts/ci-with-annotations.sh npm run test:e2e
         env:

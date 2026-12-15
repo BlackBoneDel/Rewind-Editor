@@ -117,7 +117,7 @@ for(const fallback of [false,true])test(`importación no sobrescribe ID persiste
 test('un medio persistente alterado no se carga al reiniciar el proyecto',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(StorageManager.prototype,'getDirectory',{value:undefined,configurable:true}));
   const p=await projectWithVideo(page),asset=p.assets.find((a:{name:string})=>a.name==='h264-aac.mp4');
-  await page.evaluate((id)=>new Promise<void>((ok,fail)=>{const request=indexedDB.open('rewind-editor',1);request.onsuccess=()=>{const db=request.result,tx=db.transaction('assets','readwrite');tx.objectStore('assets').put(new Blob(['archivo alterado'],{type:'video/mp4'}),id);tx.oncomplete=()=>{db.close();ok();};tx.onabort=()=>fail(tx.error);};request.onerror=()=>fail(request.error);}),asset.id);
+  await page.evaluate((id)=>new Promise<void>((ok,fail)=>{const request=indexedDB.open('rewind-editor',1);request.onsuccess=()=>{const db=request.result,tx=db.transaction('assets','readwrite');tx.objectStore('assets').put({format:'rewind-binary-asset-v1',type:'video/mp4',size:16,chunks:[new TextEncoder().encode('archivo alterado').buffer]},id);tx.oncomplete=()=>{db.close();ok();};tx.onabort=()=>fail(tx.error);};request.onerror=()=>fail(request.error);}),asset.id);
   await page.reload();
   const videoCard=page.locator('.asset-card').filter({hasText:'h264-aac.mp4'});
   await expect(videoCard.getByRole('button',{name:'Vincular',exact:true})).toBeVisible();
