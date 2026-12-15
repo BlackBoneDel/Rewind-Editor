@@ -11,7 +11,7 @@ const hash=x=>createHash('sha256').update(x).digest('hex');
 const changes=[
  {name:'rechazo de audio inexistente',file:'tests/e2e/invalid-audio.spec.ts',grep:'no exporta silenciosamente',old:"if (asset.kind==='audio' && !audio)",replacement:'if (false)',assertion:'toContainText'},
  {name:'desplazar audio 200 ms',file:'tests/e2e/sync.spec.ts',grep:'sin recorte',old:'sampleStart=c.start + sample.timestamp-c.offset',replacement:'sampleStart=c.start + sample.timestamp-c.offset+0.2',assertion:'toBeLessThanOrEqual'},
- {name:'adelantar video 200 ms',file:'tests/e2e/sync.spec.ts',grep:'sin recorte',old:'c.offset+t-c.start)))?.canvas',replacement:'c.offset+t-c.start+0.2)))?.canvas',assertion:'toBeLessThanOrEqual'},
+ {name:'adelantar video 200 ms',file:'tests/e2e/sync.spec.ts',grep:'sin recorte',old:'c.offset+t-c.start)),jobSignal',replacement:'c.offset+t-c.start+0.2)),jobSignal',assertion:'toBeLessThanOrEqual'},
 ];
 const server=net.createServer();await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));const port=server.address().port;await new Promise(ok=>server.close(ok));
 try{
