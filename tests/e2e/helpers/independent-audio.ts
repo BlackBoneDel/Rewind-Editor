@@ -27,3 +27,10 @@ export function firstBrightFrame(path:string,fps:number,expected:number):number|
   for(let frame=begin;frame<end;frame++){let sum=0;for(let i=0;i<frameSize;i++)sum+=result.stdout[frame*frameSize+i];if(sum/frameSize>180)return frame/fps;}
   return null;
 }
+export function independentBrightness(path:string,time:number):number {
+  const executable=resolve('node_modules/@ffmpeg-installer/linux-x64/ffmpeg');
+  if(!existsSync(executable))throw new Error('Falta FFmpeg para comprobar el vídeo exportado.');
+  const result=spawnSync(executable,['-v','error','-ss',String(time),'-i',path,'-map','0:v:0','-frames:v','1','-vf','scale=32:18,format=gray','-f','rawvideo','pipe:1'],{maxBuffer:1024*1024});
+  if(result.status!==0 || !result.stdout || result.stdout.length!==32*18)throw new Error(result.error?.message ?? result.stderr?.toString() ?? 'No se obtuvo el fotograma de vídeo.');
+  let sum=0;for(const value of result.stdout)sum+=value;return sum/result.stdout.length;
+}

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { ALL_FORMATS, BlobSource, Input } from 'mediabunny';
-import {decodeIndependentAudio,tone} from './helpers/independent-audio';
+import {decodeIndependentAudio,tone,independentBrightness} from './helpers/independent-audio';
 
 async function supportsOutput(page:Page){return page.evaluate(async()=>{
   if(typeof VideoEncoder==='undefined'||typeof AudioEncoder==='undefined')return false;
@@ -15,14 +15,15 @@ async function exportAndMeasure(page:Page,hz:number,browserName:string){
   const exportPath=(await download.path())!;const bytes=await readFile(exportPath);
   const independent=browserName==='webkit'?decodeIndependentAudio(exportPath):null;const independentTone=independent?tone(independent.samples,independent.rate,hz):undefined;const input=new Input({source:new BlobSource(new Blob([bytes])),formats:ALL_FORMATS});
   try{expect(await input.getPrimaryVideoTrack()).not.toBeNull();expect(await input.getPrimaryAudioTrack()).not.toBeNull();}finally{input.dispose();}
-  return page.evaluate(async({base64,hz,independentTone})=>{
+  if(independentTone!==undefined)return {brightness:independentBrightness(exportPath,.5),tone:independentTone};
+  return page.evaluate(async({base64,hz})=>{
     const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'video/webm'}));
     try{const video=document.createElement('video');video.muted=true;video.src=url;await new Promise<void>((ok,fail)=>{video.onloadeddata=()=>ok();video.onerror=()=>fail(new Error('Video inválido'));});
       if(Math.abs(video.currentTime-.5)>.001)await new Promise<void>((ok,fail)=>{video.onseeked=()=>ok();video.onerror=()=>fail(new Error('No se pudo buscar'));video.currentTime=.5;});
       const canvas=document.createElement('canvas');canvas.width=32;canvas.height=18;const ctx=canvas.getContext('2d')!;ctx.drawImage(video,0,0,32,18);const pixels=ctx.getImageData(0,0,32,18).data;let brightness=0;for(let i=0;i<pixels.length;i+=4)brightness+=pixels[i]+pixels[i+1]+pixels[i+2];brightness/=pixels.length/4*3;
-      if(independentTone!==undefined)return {brightness,tone:independentTone};const audio=new AudioContext();try{const b=await audio.decodeAudioData(bytes.buffer.slice(0)),samples=b.getChannelData(0),rate=b.sampleRate;let sin=0,cos=0;const from=Math.floor(.2*rate),to=Math.floor(.8*rate);for(let i=from;i<to;i++){const phase=2*Math.PI*hz*i/rate;sin+=samples[i]*Math.sin(phase);cos+=samples[i]*Math.cos(phase);}return {brightness,tone:2*Math.hypot(sin,cos)/(to-from)};}finally{await audio.close();}
+      const audio=new AudioContext();try{const b=await audio.decodeAudioData(bytes.buffer.slice(0)),samples=b.getChannelData(0),rate=b.sampleRate;let sin=0,cos=0;const from=Math.floor(.2*rate),to=Math.floor(.8*rate);for(let i=from;i<to;i++){const phase=2*Math.PI*hz*i/rate;sin+=samples[i]*Math.sin(phase);cos+=samples[i]*Math.cos(phase);}return {brightness,tone:2*Math.hypot(sin,cos)/(to-from)};}finally{await audio.close();}
     }finally{URL.revokeObjectURL(url);}
-  },{base64:bytes.toString('base64'),hz,independentTone});
+  },{base64:bytes.toString('base64'),hz});
 }
 for(const f of [
   {file:'h264-aac.mp4',mime:'video/mp4; codecs="avc1.42E01E, mp4a.40.2"'},
