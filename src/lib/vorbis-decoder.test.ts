@@ -82,6 +82,23 @@ describe('decodificación Vorbis por paquetes', () => {
     const data = await decodeRange('vorbis-gap.webm',0,3.5);
     expect(rms(data,.3,.5)).toBeGreaterThan(.07); expect(rms(data,1.3,1.8)).toBeLessThan(.001); expect(rms(data,2.4,2.7)).toBeGreaterThan(.07);
   });
+  it('conserva los dos canales de una pista estéreo', async () => {
+    registerVorbisDecoder(); const {input,track}=await fixture('vorbis-stereo.webm');
+    try {
+      const left = new Float32Array(44100), right = new Float32Array(44100);
+      for await (const sample of new AudioSampleSink(track).samples(0,1)) {
+        try {
+          expect(sample.numberOfChannels).toBe(2);
+          const a=new Float32Array(sample.numberOfFrames),b=new Float32Array(sample.numberOfFrames),at=Math.round(sample.timestamp*sample.sampleRate);
+          sample.copyTo(a,{planeIndex:0,format:'f32-planar'});sample.copyTo(b,{planeIndex:1,format:'f32-planar'});
+          if(at>=0 && at+a.length<=left.length){left.set(a,at);right.set(b,at);}
+        } finally {sample.close();}
+      }
+      const strength=(samples:Float32Array,hz:number)=>{let sin=0,cos=0;const from=8820,to=35280;for(let i=from;i<to;i++){const phase=2*Math.PI*hz*i/44100;sin+=samples[i]*Math.sin(phase);cos+=samples[i]*Math.cos(phase);}return 2*Math.hypot(sin,cos)/(to-from);};
+      expect(strength(left,440)).toBeGreaterThan(.1);expect(strength(right,880)).toBeGreaterThan(.1);
+      expect(strength(left,880)).toBeLessThan(.02);expect(strength(right,440)).toBeLessThan(.02);
+    } finally {input.dispose();}
+  });
   it('decodifica desde un recorte dentro de la pista', async () => {
     const data = await decodeRange('vorbis-gap.webm',2.2,3.4);
     expect(rms(data,2.4,2.7)).toBeGreaterThan(.07); expect(rms(data,3,3.2)).toBeGreaterThan(.07);

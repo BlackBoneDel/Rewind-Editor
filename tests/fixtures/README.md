@@ -32,3 +32,9 @@ ffmpeg -y -itsoffset 1 -f lavfi -i "color=c=black:s=160x90:r=30:d=2,drawbox=x=0:
 ```sh
 ffmpeg -y -f lavfi -i 'color=c=white:s=160x90:r=10:d=4' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=4' -filter_complex "[1:a]aselect='not(between(t,1,2))'[a]" -map 0:v -map '[a]' -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libvorbis tests/fixtures/vorbis-gap.webm
 ```
+
+- `vorbis-stereo.webm`: VP9/Vorbis estéreo, con tono de 440 Hz en el canal izquierdo y 880 Hz en el derecho. Comprueba que la exportación no mezcle ni invierta los canales.
+
+```sh
+ffmpeg -y -f lavfi -i 'color=c=white:s=160x90:r=10:d=2' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=2' -f lavfi -i 'sine=frequency=880:sample_rate=44100:duration=2' -filter_complex '[1:a][2:a]amerge=inputs=2[a]' -map 0:v -map '[a]' -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libvorbis tests/fixtures/vorbis-stereo.webm
+```

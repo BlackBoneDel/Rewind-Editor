@@ -11,6 +11,15 @@ export function decodeIndependentAudio(path:string): {samples:Float32Array;rate:
   const samples=new Float32Array(result.stdout.length/4);for(let i=0;i<samples.length;i++)samples[i]=result.stdout.readFloatLE(i*4);
   return {samples,rate:48000};
 }
+export function decodeIndependentStereo(path:string): {channels:[Float32Array,Float32Array];rate:number} {
+  const executable=resolve('node_modules/@ffmpeg-installer/linux-x64/ffmpeg');
+  if (!existsSync(executable)) throw new Error('Falta FFmpeg para comprobar el audio estéreo.');
+  const result=spawnSync(executable,['-v','error','-i',path,'-map','0:a:0','-ac','2','-ar','48000','-f','f32le','pipe:1'],{maxBuffer:64*1024*1024});
+  if(result.status!==0 || !result.stdout || result.stdout.length%8!==0)throw new Error(result.error?.message ?? result.stderr?.toString() ?? 'Falló la decodificación de audio estéreo.');
+  const channels:[Float32Array,Float32Array]=[new Float32Array(result.stdout.length/8),new Float32Array(result.stdout.length/8)];
+  for(let i=0;i<channels[0].length;i++){channels[0][i]=result.stdout.readFloatLE(i*8);channels[1][i]=result.stdout.readFloatLE(i*8+4);}
+  return {channels,rate:48000};
+}
 export function firstAudible(samples:Float32Array,rate:number):number|null {
   const size=Math.round(rate*.005);for(let pos=0;pos+size<=samples.length;pos+=size){let power=0;for(let i=pos;i<pos+size;i++)power+=samples[i]*samples[i];if(Math.sqrt(power/size)>.15)return pos/rate;}return null;
 }
