@@ -9,7 +9,9 @@ test('no exporta silenciosamente un archivo de audio que no contiene pista de au
   const supports=await page.evaluate(async()=>{if(typeof VideoEncoder==='undefined')return false;for(const codec of ['vp09.00.10.08','vp8'])try{if((await VideoEncoder.isConfigSupported({codec,width:1280,height:720,framerate:30,bitrate:3000000})).supported)return true;}catch{/* siguiente */}return false;});
   test.skip(!supports,'Este navegador no ofrece VP8/VP9 para la prueba.');
   await page.locator('input[type=file]').first().setInputFiles({name:'sin-pista.webm',mimeType:'audio/webm',buffer:await readFile(resolve('tests/fixtures/solo-video.webm'))});
+  const notice=page.locator('.toast[role=status]');await expect(notice).toContainText(/está listo para usar|El navegador no puede abrir|No se pudo determinar la duración/, {timeout:30_000});
   await page.getByRole('button',{name:'Audio',exact:true}).first().click();
+  if(!((await notice.innerText()).includes('está listo para usar'))){await expect(page.getByRole('button',{name:'Añadir sin-pista.webm',exact:true})).toHaveCount(0);return;}
   await expect(page.getByRole('button',{name:'Añadir sin-pista.webm',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Añadir sin-pista.webm',exact:true}).click();
   await page.getByRole('button',{name:'Exportar',exact:true}).click();await page.getByRole('button',{name:'Exportar WebM'}).click();

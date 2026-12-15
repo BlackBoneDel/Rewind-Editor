@@ -13,5 +13,10 @@ if [ "$status" -ne 0 ]; then
   excerpt=${excerpt//'%'/'%25'}
   excerpt=${excerpt//$'\r'/'%0D'}
   echo "::error title=Fallo de verificación::${excerpt:-Sin diagnóstico disponible}"
+else
+  # Preserve compact Playwright totals as a check annotation, even when the
+  # runner's log-storage host is not reachable from the development sandbox.
+  summary=$(tail -n 12 "$log_file" | grep -E '[0-9]+ (passed|skipped|failed)' | tr '\n' ' ' | cut -c1-1000 || true)
+  if [ -n "$summary" ]; then echo "::notice title=Resumen de pruebas::$summary"; fi
 fi
 exit "$status"
