@@ -35,7 +35,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --legacy-peer-deps
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:e2e
+      - name: Instalar dependencias del navegador
+        run: bash scripts/ci-with-annotations.sh npx playwright install-deps ${{ matrix.browser }}
+      - name: Descargar navegador
+        run: bash scripts/ci-with-annotations.sh npx playwright install ${{ matrix.browser }}
+      - name: Ejecutar pruebas de navegador
+        run: bash scripts/ci-with-annotations.sh npm run test:e2e
         env:
           REWIND_BROWSER: ${{ matrix.browser }}
