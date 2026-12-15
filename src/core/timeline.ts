@@ -3,6 +3,16 @@ import { clipEnd, snap, type Clip, type Project } from './project';
 const EPSILON = 1e-7;
 const editable = (p: Project, c: Clip) => !p.tracks.find(t => t.id === c.trackId)?.locked;
 const same = (a:number,b:number) => Math.abs(a-b)<EPSILON;
+/** Borde anterior o siguiente entre todas las pistas, sin repetir el borde actual. */
+export function adjacentEdit(p:Project, time:number, direction:-1|1):number {
+  if(!Number.isFinite(time))return time;
+  let best=time, found=false;
+  for(const clip of p.clips)for(const edge of [clip.start,clipEnd(clip)]){
+    if(direction===1 ? edge<=time+EPSILON : edge>=time-EPSILON)continue;
+    if(!found || (direction===1 ? edge<best : edge>best)){best=edge;found=true;}
+  }
+  return best;
+}
 /** Magnet snaps moving start OR end to nearby clip boundaries or the playhead. */
 export function magneticPosition(p: Project, clip: Clip, rawStart: number, playhead: number, thresholdSeconds: number): number {
   const start=snap(rawStart,p.fps);
@@ -39,6 +49,23 @@ export function trimRight(p: Project, id: string, requestedEnd: number, ripple=f
   const delta=end-clipEnd(c);if(same(delta,0))return p;
   if(ripple && p.clips.some(x=>x.id!==id && x.trackId===c.trackId && x.start<clipEnd(c)-EPSILON && clipEnd(x)>c.start+EPSILON)) return null;
   return {...p,clips:p.clips.map(x=>x.id===id?{...x,duration:end-c.start}:ripple && x.trackId===c.trackId && x.start>=clipEnd(c)-EPSILON?{...x,start:x.start+delta}:x)};
+}
+/** Cierra el hueco anterior desplazando juntos los clips de esa pista desde el seleccionado. */
+export function closeGapBefore(p:Project, id:string):Project|null {
+  const selected=p.clips.find(c=>c.id===id);
+  if(!selected || !editable(p,selected))return p;
+  let end=0;
+  for(const clip of p.clips){
+    if(clip.trackId!==selected.trackId || clip.start>=selected.start)continue;
+    const previousEnd=clipEnd(clip);
+    if(previousEnd>selected.start)return null;
+    end=Math.max(end,previousEnd);
+  }
+  const gap=selected.start-end;
+  if(gap<=0)return p;
+  return {...p,clips:p.clips.map(clip=>clip.trackId===selected.trackId && clip.start>=selected.start
+    ? {...clip,start:clip.start===selected.start?end:clip.start-gap}
+    : clip)};
 }
 export function deleteClip(p: Project, id: string, ripple=false): Project | null {
   const c=p.clips.find(x=>x.id===id);if(!c || !editable(p,c))return p;
