@@ -96,7 +96,9 @@ test('exporta el filtro monocromo en los píxeles del WebM',async ({page})=>{
   });
   test.skip(!supports,'El navegador de pruebas no ofrece VP8/VP9 para esta resolución.');
   await page.getByRole('button',{name:'Efectos',exact:true}).click();await page.getByRole('button',{name:'Aplicar estilo Monocromo'}).click();
+  const supportsFilter=await page.evaluate(()=>{const ctx=document.createElement('canvas').getContext('2d');return !!ctx && 'filter' in ctx;});
   await page.getByRole('button',{name:'Exportar',exact:true}).click();
+  if(!supportsFilter){await page.getByRole('button',{name:'Exportar WebM'}).click();await expect(page.getByRole('dialog').getByRole('status')).toContainText('no permite exportar los ajustes de color');return;}
   const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Exportar WebM'}).click()]);
   const stream=await file.createReadStream();const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));
   const encoded=Buffer.concat(chunks).toString('base64');

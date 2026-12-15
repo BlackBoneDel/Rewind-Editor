@@ -11,7 +11,9 @@ async function supportsOutput(page:Page){return page.evaluate(async()=>{
 });}
 async function exportAndMeasure(page:Page,hz:number,browserName:string){
   await page.getByRole('button',{name:'Exportar',exact:true}).click();
-  const [download]=await Promise.all([page.waitForEvent('download',{timeout:90_000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);
+  let download;
+  try{[download]=await Promise.all([page.waitForEvent('download',{timeout:30_000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);}
+  catch(error){const notice=await page.locator('.modal-notice').innerText().catch(()=>'(sin aviso de error)');throw new Error(`La exportación no produjo descarga: ${notice}`,{cause:error});}
   const exportPath=(await download.path())!;const bytes=await readFile(exportPath);
   const independent=browserName==='webkit'?decodeIndependentAudio(exportPath):null;const independentTone=independent?tone(independent.samples,independent.rate,hz):undefined;const input=new Input({source:new BlobSource(new Blob([bytes])),formats:ALL_FORMATS});
   try{expect(await input.getPrimaryVideoTrack()).not.toBeNull();expect(await input.getPrimaryAudioTrack()).not.toBeNull();}finally{input.dispose();}
