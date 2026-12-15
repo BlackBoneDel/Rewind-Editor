@@ -4,6 +4,7 @@ import { activeAt, durationOf } from '../core/project';
 import { resolveClipAt } from '../core/animation';
 import { adjustmentsOf, filterString, hasAdjustments } from '../core/effects';
 import { runCooperatingJobs } from './jobs';
+import { prepareCodecSubsystem } from './codec-preflight';
 
 /** A deliberately conservative first exporter. Uses bounded decoded audio blocks and no upload. */
 export async function exportProject(project: Project, files: Map<string, Blob>, onProgress: (n:number)=>void, signal:AbortSignal, fileStream?:FileSystemWritableFileStream, exportHeight=720): Promise<Blob | null> {
@@ -11,6 +12,8 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
   if(!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width>16384 || height>16384) throw new Error('La relación de aspecto produce una resolución no compatible.');
   if (!duration) throw new Error('Añade un clip antes de exportar.');
   if (typeof VideoEncoder==='undefined') throw new Error('Este navegador no permite exportar: WebCodecs no está disponible.');
+  await prepareCodecSubsystem();
+  if(signal.aborted)throw new DOMException('Cancelado','AbortError');
   const codec = await canEncodeVideo('vp9',{width,height,frameRate:fps}) ? 'vp9' : await canEncodeVideo('vp8',{width,height,frameRate:fps}) ? 'vp8' : null;
   if (!codec) throw new Error(`Este navegador no ofrece VP8 o VP9 para ${width} × ${height} a ${fps} fps. Prueba una resolución menor.`);
   const inputs:Input[]=[]; const videoSinks=new Map<string,CanvasSink>(); const videoStarts=new Map<string,number>(); const audioTracks=new Map<string, AudioBufferSink>(); const images=new Map<string,ImageBitmap>();

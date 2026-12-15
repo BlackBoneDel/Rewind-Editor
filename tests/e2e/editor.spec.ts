@@ -54,6 +54,7 @@ test('exporta video local WebM sin marca de agua',async ({page})=>{
   await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('1');
   const supports=await page.evaluate(async()=>{
     if(typeof VideoEncoder==='undefined')return false;
+    if(typeof AudioEncoder!=='undefined')try{await AudioEncoder.isConfigSupported({codec:'opus',numberOfChannels:2,sampleRate:48000,bitrate:128000});}catch{/* el vídeo silencioso no requiere Opus */}
     for(const codec of ['vp09.00.10.08','vp8'])try { if((await VideoEncoder.isConfigSupported({codec,width:1280,height:720,framerate:30,bitrate:3_000_000})).supported)return true; } catch { /* try next */ }
     return false;
   });
@@ -89,6 +90,7 @@ test('exporta el filtro monocromo en los píxeles del WebM',async ({page})=>{
   await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('1');
   const supports=await page.evaluate(async()=>{
     if(typeof VideoEncoder==='undefined')return false;
+    if(typeof AudioEncoder!=='undefined')try{await AudioEncoder.isConfigSupported({codec:'opus',numberOfChannels:2,sampleRate:48000,bitrate:128000});}catch{/* el vídeo silencioso no requiere Opus */}
     for(const codec of ['vp09.00.10.08','vp8'])try { if((await VideoEncoder.isConfigSupported({codec,width:1280,height:720,framerate:30,bitrate:3_000_000})).supported)return true; } catch { /* try next */ }
     return false;
   });
