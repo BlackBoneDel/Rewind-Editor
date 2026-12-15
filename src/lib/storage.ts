@@ -96,6 +96,34 @@ export async function recoverPreviousProject(): Promise<void> {
 }
 
 async function assetDirectory(create: boolean) { const root=await navigator.storage.getDirectory();return root.getDirectoryHandle('assets',{create}); }
+// Alternativa acotada para implementaciones de IndexedDB que no pueden clonar Blob.
+// Toda la representación se añade en una sola transacción: nunca se expone a medias.
+const BINARY_ASSET_LIMIT = 64 * 1024 * 1024;
+const BINARY_CHUNK_SIZE = 1024 * 1024;
+type BinaryAsset = { format: 'rewind-binary-asset-v1'; type: string; size: number; chunks: ArrayBuffer[] };
+async function toBinaryAsset(file: Blob): Promise<BinaryAsset> {
+  if (file.size > BINARY_ASSET_LIMIT) throw new Error('Este navegador no admite guardar archivos Blob y la alternativa está limitada a 64 MiB por archivo.');
+  const chunks: ArrayBuffer[] = [];
+  for (let at = 0; at < file.size; at += BINARY_CHUNK_SIZE) chunks.push(await file.slice(at, at + BINARY_CHUNK_SIZE).arrayBuffer());
+  return { format: 'rewind-binary-asset-v1', type: file.type, size: file.size, chunks };
+}
+function restoreBinaryAsset(value: unknown): Blob | undefined {
+  if (value === undefined) return undefined;
+  if (value instanceof Blob) return value;
+  if (!value || typeof value !== 'object') throw new Error('El medio local guardado no es válido.');
+  const data = value as Partial<BinaryAsset>;
+  if (data.format !== 'rewind-binary-asset-v1' || typeof data.type !== 'string' ||
+      !Number.isSafeInteger(data.size) || data.size! < 0 || data.size! > BINARY_ASSET_LIMIT || !Array.isArray(data.chunks) ||
+      data.chunks.length !== Math.ceil(data.size! / BINARY_CHUNK_SIZE) ||
+      data.chunks.some((chunk, index) => !(chunk instanceof ArrayBuffer) || chunk.byteLength !== Math.min(BINARY_CHUNK_SIZE, data.size! - index * BINARY_CHUNK_SIZE))) {
+    throw new Error('El medio local guardado no es válido.');
+  }
+  return new Blob(data.chunks, { type: data.type });
+}
+function blobCloneUnsupported(error: unknown): boolean {
+  return error instanceof Error && error.message === 'Error preparing Blob/File data to be stored in object store';
+}
+
 // Serializa la comprobación y la creación dentro de esta pestaña. El bloqueo del editor
 // coordina las pestañas cuando Web Locks está disponible.
 const pendingAssets=new Map<string,Promise<void>>();
@@ -112,12 +140,19 @@ export async function saveAsset(id:string, file:Blob):Promise<void> {
       }catch(error){await dir.removeEntry(id).catch(()=>{});throw error;}
       return;
     }
-    await perform('assets','readwrite',s=>s.add(file,id));
+    try {
+      await perform('assets','readwrite',s=>s.add(file,id));
+    } catch (error) {
+      // No repetir errores de cuota, colisión o transacciones fallidas por otra causa.
+      if (!blobCloneUnsupported(error)) throw error;
+      const binary = await toBinaryAsset(file);
+      await perform('assets','readwrite',s=>s.add(binary,id));
+    }
   });
   pendingAssets.set(id,write);
   try{await write;}finally{if(pendingAssets.get(id)===write)pendingAssets.delete(id);}
 }
-export async function loadAsset(id:string):Promise<Blob|undefined>{if(typeof navigator.storage?.getDirectory==='function'){try{const dir=await assetDirectory(false);return await (await dir.getFileHandle(id)).getFile();}catch(error){if(!(error instanceof DOMException && error.name==='NotFoundError'))throw error;}}return perform<Blob|undefined>('assets','readonly',s=>s.get(id));}
+export async function loadAsset(id:string):Promise<Blob|undefined>{if(typeof navigator.storage?.getDirectory==='function'){try{const dir=await assetDirectory(false);return await (await dir.getFileHandle(id)).getFile();}catch(error){if(!(error instanceof DOMException && error.name==='NotFoundError'))throw error;}}return restoreBinaryAsset(await perform<unknown>('assets','readonly',s=>s.get(id)));}
 /** Limpia identificadores nuevos cuando falla una operación asíncrona. */
 export async function deleteAsset(id:string):Promise<void>{
   if(typeof navigator.storage?.getDirectory==='function'){

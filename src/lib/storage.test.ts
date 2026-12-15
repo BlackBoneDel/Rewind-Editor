@@ -64,6 +64,27 @@ describe('almacenamiento alternativo de medios',()=>{
   it('una colisión no impide guardar posteriormente otro identificador',async()=>{await saveAsset('a',new Blob(['original']));await expect(saveAsset('a',new Blob(['nuevo']))).rejects.toThrow();await saveAsset('b',new Blob(['otro']));expect(await (await loadAsset('b'))?.text()).toBe('otro');});
   it('elimina el medio de IndexedDB',async()=>{await saveAsset('a',new Blob(['a']));await deleteAsset('a');expect(await loadAsset('a')).toBeUndefined();});
   it('eliminar un medio ausente es idempotente',async()=>{await expect(deleteAsset('no-existe')).resolves.toBeUndefined();});
+  it('reintenta con bytes cuando IndexedDB no admite clonar Blob y conserva el tipo',async()=>{
+    const add=IDBObjectStore.prototype.add;
+    vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation(function(this:IDBObjectStore,value,key){if(value instanceof Blob)throw new DOMException('Error preparing Blob/File data to be stored in object store','UnknownError');return add.call(this,value,key!);});
+    const blob=new Blob(['prueba de compatibilidad'],{type:'video/webm'});await saveAsset('binary',blob);const restored=await loadAsset('binary');expect(await restored?.text()).toBe('prueba de compatibilidad');expect(restored?.type).toBe('video/webm');
+  });
+  it('reconstruye medios vacíos y de varios fragmentos sin alterar los bytes',async()=>{
+    const add=IDBObjectStore.prototype.add;vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation(function(this:IDBObjectStore,value,key){if(value instanceof Blob)throw new Error('Error preparing Blob/File data to be stored in object store');return add.call(this,value,key!);});
+    await saveAsset('empty',new Blob([],{type:'audio/wav'}));expect((await loadAsset('empty'))?.size).toBe(0);const input=new Uint8Array(1024*1024+7);input[0]=23;input[1024*1024]=45;input[input.length-1]=67;await saveAsset('chunks',new Blob([input]));const output=new Uint8Array(await (await loadAsset('chunks'))!.arrayBuffer());expect(output.length).toBe(input.length);expect(output.every((value,index)=>value===input[index])).toBe(true);
+  });
+  it('la alternativa no sobrescribe un medio existente',async()=>{
+    const add=IDBObjectStore.prototype.add;vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation(function(this:IDBObjectStore,value,key){if(value instanceof Blob)throw new Error('Error preparing Blob/File data to be stored in object store');return add.call(this,value,key!);});
+    await saveAsset('same',new Blob(['original']));await expect(saveAsset('same',new Blob(['nuevo']))).rejects.toThrow('identificador seguro');expect(await (await loadAsset('same'))?.text()).toBe('original');
+  });
+  it('la alternativa rechaza más de 64 MiB antes de leer el contenido',async()=>{
+    const add=IDBObjectStore.prototype.add;vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation(function(this:IDBObjectStore,value,key){if(value instanceof Blob)throw new Error('Error preparing Blob/File data to be stored in object store');return add.call(this,value,key!);});
+    const large=new Blob(['sin asignar 64 MiB']);Object.defineProperty(large,'size',{value:64*1024*1024+1});await expect(saveAsset('large',large)).rejects.toThrow('64 MiB');expect(await loadAsset('large')).toBeUndefined();
+  });
+  it('no usa la alternativa para fallos de cuota',async()=>{const add=vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation(()=>{throw new DOMException('cuota','QuotaExceededError');});await expect(saveAsset('quota',new Blob(['x']))).rejects.toMatchObject({name:'QuotaExceededError'});expect(add).toHaveBeenCalledTimes(1);expect(await loadAsset('quota')).toBeUndefined();});
+  it('no deja medio parcial cuando falla la escritura binaria',async()=>{vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation((_value)=>{throw new Error(_value instanceof Blob?'Error preparing Blob/File data to be stored in object store':'fallo binario');});await expect(saveAsset('failed',new Blob(['x']))).rejects.toThrow('fallo binario');expect(await loadAsset('failed')).toBeUndefined();});
+  it('rechaza datos binarios locales truncados en vez de devolver un archivo parcial',async()=>{await loadAsset('missing');const db=await database();await new Promise<void>((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').add({format:'rewind-binary-asset-v1',type:'text/plain',size:3,chunks:[new Uint8Array([1,2]).buffer]},'bad');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);});db.close();await expect(loadAsset('bad')).rejects.toThrow('no es válido');await expect(saveAsset('bad',new Blob(['otro']))).rejects.toThrow('no es válido');});
+  it('elimina medios de la alternativa binaria',async()=>{const add=IDBObjectStore.prototype.add;vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation(function(this:IDBObjectStore,value,key){if(value instanceof Blob)throw new Error('Error preparing Blob/File data to be stored in object store');return add.call(this,value,key!);});await saveAsset('binary',new Blob(['x']));await deleteAsset('binary');expect(await loadAsset('binary')).toBeUndefined();});
   it('presenta un mensaje específico para cuota',()=>expect(storageMessage(new DOMException('full','QuotaExceededError'))).toContain('espacio'));
   it('presenta el mensaje de errores ordinarios',()=>expect(storageMessage(new Error('error específico'))).toBe('error específico'));
 });
