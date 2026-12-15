@@ -17,6 +17,8 @@ if [ "$status" -ne 0 ]; then
   failures=$(sed -E $'s/\033\[[0-9;]*m//g' "$log_file" | grep -E '^ *[0-9]+\) tests/.*\.spec\.ts:' | head -n 30 | sed -E 's~https?://[^[:space:]]+~[URL omitida]~g' | tr '\n' ' ' | cut -c1-5000 || true)
   failures=${failures//'%'/'%25'}
   if [ -n "$failures" ]; then echo "::error title=Casos fallidos::$failures"; fi
+  codec_results=$(grep 'WEBKIT_CODEC_DIAGNOSTIC ' "$log_file" | tr '\n' ' ' | cut -c1-1000 || true)
+  if [ -n "$codec_results" ]; then echo "::notice title=Diagnóstico de códecs::$codec_results"; fi
   python3 - "$log_file" <<'PYDIAG'
 import re, sys
 text = open(sys.argv[1], encoding='utf-8', errors='replace').read()
@@ -30,7 +32,7 @@ for block in blocks[:20]:
     print(f'::error title=Detalle de prueba::{body}')
 PYDIAG
 else
-  diagnostic=$(grep -E 'WEBKIT_(STORAGE|AUDIO)_DIAGNOSTIC ' "$log_file" | tail -n 1 | cut -c1-1000 || true)
+  diagnostic=$(grep -E 'WEBKIT_(STORAGE|AUDIO|CODEC)_DIAGNOSTIC ' "$log_file" | tail -n 1 | cut -c1-1000 || true)
   if [ -n "$diagnostic" ]; then echo "::notice title=Diagnóstico IndexedDB::$diagnostic"; fi
   # Preserve compact Playwright totals as a check annotation, even when the
   # runner's log-storage host is not reachable from the development sandbox.
