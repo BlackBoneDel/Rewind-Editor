@@ -30,7 +30,7 @@ for block in blocks[:20]:
     print(f'::error title=Detalle de prueba::{body}')
 PYDIAG
 else
-  diagnostic=$(grep 'WEBKIT_STORAGE_DIAGNOSTIC ' "$log_file" | tail -n 1 | cut -c1-1000 || true)
+  diagnostic=$(grep -E 'WEBKIT_(STORAGE|AUDIO)_DIAGNOSTIC ' "$log_file" | tail -n 1 | cut -c1-1000 || true)
   if [ -n "$diagnostic" ]; then echo "::notice title=Diagnóstico IndexedDB::$diagnostic"; fi
   # Preserve compact Playwright totals as a check annotation, even when the
   # runner's log-storage host is not reachable from the development sandbox.

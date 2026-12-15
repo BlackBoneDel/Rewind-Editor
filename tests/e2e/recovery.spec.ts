@@ -135,8 +135,9 @@ test('recupera la versión anterior tras corrupción, conserva el objeto dañado
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toBeVisible();await expect(page.locator('.saved')).toContainText('Guardado');
   const name=page.getByRole('textbox',{name:'Nombre del proyecto'});
-  await name.fill('Primera versión');await expect(page.locator('.saved')).toContainText('Guardado');
-  await name.fill('Segunda versión');await expect(page.locator('.saved')).toContainText('Guardado');
+  const storedName=()=>page.evaluate(()=>new Promise<string|undefined>((resolve,reject)=>{const r=indexedDB.open('rewind-editor',1);r.onsuccess=()=>{const db=r.result,tx=db.transaction('projects'),q=tx.objectStore('projects').get('current');tx.oncomplete=()=>{db.close();resolve(q.result?.name);};tx.onabort=()=>{db.close();reject(tx.error);};};r.onerror=()=>reject(r.error);}));
+  await name.fill('Primera versión');await expect.poll(storedName).toBe('Primera versión');await expect(page.locator('.saved')).toContainText('Guardado');
+  await name.fill('Segunda versión');await expect.poll(storedName).toBe('Segunda versión');await expect(page.locator('.saved')).toContainText('Guardado');
   const damaged={version:999,name:'estado dañado'};
   await page.evaluate(value=>new Promise<void>((resolve,reject)=>{const r=indexedDB.open('rewind-editor',1);r.onsuccess=()=>{const db=r.result,tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(value,'current');tx.oncomplete=()=>{db.close();resolve();};tx.onabort=()=>reject(tx.error);};r.onerror=()=>reject(r.error);}),damaged);
   await page.reload();await expect(page.getByRole('alert')).toContainText('no se sobrescribirá');
