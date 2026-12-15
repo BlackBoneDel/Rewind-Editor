@@ -10,7 +10,7 @@ const operators={'===':'!==','!==':'===','<':'<=','<=':'<','>':'>=','>=':'>','&&
 const root=process.cwd(),dir=mkdtempSync(join(tmpdir(),'rewind-time-mutants-')),output=resolve(process.argv[2]??'mutation-timeline-safety.json');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 try{
-  cpSync(resolve(root,'src'),join(dir,'src'),{recursive:true});symlinkSync(resolve(root,'node_modules'),join(dir,'node_modules'),'dir');
+  cpSync(resolve(root,'src'),join(dir,'src'),{recursive:true});cpSync(resolve(root,'tests/fixtures'),join(dir,'tests/fixtures'),{recursive:true});symlinkSync(resolve(root,'node_modules'),join(dir,'node_modules'),'dir');
   const files=['core/project.ts','core/ruler.ts'],sources=new Map(),candidates=[];
   for(const file of files){
     const text=readFileSync(resolve(root,'src',file),'utf8');sources.set(file,text);

@@ -129,3 +129,37 @@ describe('validación de identidad de medios',()=>{
   it('rechaza un indicador desvinculado no booleano',()=>{const p=demoProject();(p.assets[0] as unknown as {unlinked:string}).unlinked='false';expect(projectValid(p)).toBe(false);});
   it('acepta un medio expresamente desvinculado',()=>{const p=demoProject();p.assets[0].unlinked=true;expect(projectValid(p)).toBe(true);});
 });
+
+describe('referencias indexadas del proyecto',()=>{
+  it.each([
+    ['image','video'],['video','video'],['audio','audio'],['text','text'],
+  ] as const)('acepta el clip %s en su pista %s', (kind,trackKind)=>{
+    const p=demoProject(),c=p.clips[0];c.kind=kind;p.tracks[1].kind=trackKind;
+    if(kind==='text'){c.text='título';delete c.assetId;}else p.assets[0].kind=kind;
+    expect(projectValid(p)).toBe(true);
+  });
+  it.each([
+    ['image','audio'],['image','text'],['video','audio'],['video','text'],['audio','video'],['audio','text'],['text','video'],['text','audio'],
+  ] as const)('rechaza clip %s en pista %s', (kind,trackKind)=>{
+    const p=demoProject(),c=p.clips[0];c.kind=kind;p.tracks[1].kind=trackKind;
+    if(kind==='text'){c.text='título';delete c.assetId;}else p.assets[0].kind=kind;
+    expect(projectValid(p)).toBe(false);
+  });
+  it.each([['image','audio'],['image','video'],['audio','image'],['video','image']] as const)('rechaza recurso de tipo %s para clip %s',(assetKind,clipKind)=>{
+    const p=demoProject();p.assets[0].kind=assetKind;p.clips[0].kind=clipKind;
+    p.clips[0].trackId=clipKind==='audio'?'audio-1':'video-1';expect(projectValid(p)).toBe(false);
+  });
+  it('no confunde IDs que son propiedades heredadas de objetos',()=>{
+    const p=demoProject();p.assets[0].id='__proto__';p.clips[0].assetId='__proto__';p.tracks[1].id='constructor';p.clips[0].trackId='constructor';
+    expect(projectValid(p)).toBe(true);p.clips[0].assetId='constructor';expect(projectValid(p)).toBe(false);
+  });
+  it.each(['tracks','assets','clips'] as const)('rechaza huecos en la colección %s sin lanzar excepciones',key=>{
+    const p=demoProject();delete p[key][0];expect(()=>projectValid(p)).not.toThrow();expect(projectValid(p)).toBe(false);
+  });
+  it('valida muchos recursos y clips independientes en orden inverso',()=>{
+    const p=demoProject(),asset=p.assets[0],clip=p.clips[0],count=20000;
+    p.assets=Array.from({length:count},(_,i)=>({...asset,id:`asset-${i}`}));
+    p.clips=Array.from({length:count},(_,i)=>({...clip,id:`clip-${i}`,assetId:`asset-${count-i-1}`}));
+    expect(projectValid(p)).toBe(true);p.clips[count-1].assetId='ausente';expect(projectValid(p)).toBe(false);
+  });
+});

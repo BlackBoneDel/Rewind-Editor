@@ -15,7 +15,7 @@ const root=process.cwd(), dir=mkdtempSync(join(tmpdir(),'rewind-mutation-'));
 const originals=new Map(), candidates=[];
 const hash=s=>createHash('sha256').update(s).digest('hex');
 try {
-  cpSync(resolve(root,'src'),join(dir,'src'),{recursive:true});
+  cpSync(resolve(root,'src'),join(dir,'src'),{recursive:true});cpSync(resolve(root,'tests/fixtures'),join(dir,'tests/fixtures'),{recursive:true});
   symlinkSync(resolve(root,'node_modules'),join(dir,'node_modules'),'dir');
   for(const file of files){
     const text=readFileSync(resolve(root,'src',file),'utf8');originals.set(file,text);
