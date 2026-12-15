@@ -13,6 +13,10 @@ if [ "$status" -ne 0 ]; then
   excerpt=${excerpt//'%'/'%25'}
   excerpt=${excerpt//$'\r'/'%0D'}
   echo "::error title=Fallo de verificación::${excerpt:-Sin diagnóstico disponible}"
+  # Separate failing test names from the generic tail, for actionable CI results.
+  failures=$(sed -E $'s/\033\[[0-9;]*m//g' "$log_file" | grep -E '^ *[0-9]+\) tests/.*\.spec\.ts:' | head -n 30 | sed -E 's~https?://[^[:space:]]+~[URL omitida]~g' | tr '\n' ' ' | cut -c1-5000 || true)
+  failures=${failures//'%'/'%25'}
+  if [ -n "$failures" ]; then echo "::error title=Casos fallidos::$failures"; fi
 else
   diagnostic=$(grep 'WEBKIT_STORAGE_DIAGNOSTIC ' "$log_file" | tail -n 1 | cut -c1-1000 || true)
   if [ -n "$diagnostic" ]; then echo "::notice title=Diagnóstico IndexedDB::$diagnostic"; fi

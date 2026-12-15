@@ -22,7 +22,7 @@ const mutations=[
  ['archivar valor actual','store.add(current.result,','store.add(saved,'],
  ['recuperar valor anterior','store.put(saved, CURRENT)','store.put(current.result, CURRENT)'],
  ['recuperar en clave actual','store.put(saved, CURRENT)','store.put(saved, PREVIOUS)'],
- ['transacción al leer medios',"perform<Blob|undefined>('assets','readonly'","perform<Blob|undefined>('assets','readwrite'"],
+ ['transacción al leer medios',"perform<unknown>('assets','readonly'","perform<unknown>('assets','readwrite'"],
  ['eliminar medios',"s=>s.delete(id)","s=>s.get(id)"],
  ['detectar error de cuota',"error.name==='QuotaExceededError'","error.name!=='QuotaExceededError'"],
  ['describir errores genéricos',"error instanceof Error ? error.message","error instanceof Error ? 'fallo'"],
