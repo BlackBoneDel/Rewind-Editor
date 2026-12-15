@@ -36,10 +36,12 @@ export async function readBackup(blob:Blob):Promise<{project:Project;files:Map<s
   if(!header || typeof header!=='object')throw failure('cabecera inválida.');
   const h=header as Header;
   if(h.version!==1 || !projectValid(h.project) || !Array.isArray(h.entries) || h.entries.length!==h.project.assets.length)throw failure('manifiesto inválido.');
+  // projectValid ya garantiza IDs únicos; indexar evita buscar en todos los recursos por entrada.
+  const assetsById=new Map(h.project.assets.map(asset=>[asset.id,asset]));
   const files=new Map<string,Blob>();let pos=prefix.length+size;
   for(const entry of h.entries){
-    if(!entry || typeof entry.id!=='string' || files.has(entry.id) || !h.project.assets.some(a=>a.id===entry.id) || !Number.isSafeInteger(entry.size) || entry.size<0 || !/^[0-9a-f]{64}$/.test(entry.sha256) || entry.size>blob.size-pos)throw failure('índice de medios inválido.');
-    const asset=h.project.assets.find(a=>a.id===entry.id)!;const file=blob.slice(pos,pos+entry.size,asset.mime);pos+=entry.size;
+    if(!entry || typeof entry.id!=='string' || files.has(entry.id) || !assetsById.has(entry.id) || !Number.isSafeInteger(entry.size) || entry.size<0 || !/^[0-9a-f]{64}$/.test(entry.sha256) || entry.size>blob.size-pos)throw failure('índice de medios inválido.');
+    const asset=assetsById.get(entry.id)!;const file=blob.slice(pos,pos+entry.size,asset.mime);pos+=entry.size;
     if(await digest(file)!==entry.sha256)throw failure(`el archivo ${asset.name} está dañado.`);
     files.set(entry.id,file);
   }
