@@ -17,6 +17,18 @@ if [ "$status" -ne 0 ]; then
   failures=$(sed -E $'s/\033\[[0-9;]*m//g' "$log_file" | grep -E '^ *[0-9]+\) tests/.*\.spec\.ts:' | head -n 30 | sed -E 's~https?://[^[:space:]]+~[URL omitida]~g' | tr '\n' ' ' | cut -c1-5000 || true)
   failures=${failures//'%'/'%25'}
   if [ -n "$failures" ]; then echo "::error title=Casos fallidos::$failures"; fi
+  python3 - "$log_file" <<'PYDIAG'
+import re, sys
+text = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+text = re.sub(r'\x1b\[[0-9;]*m', '', text)
+blocks = re.split(r'(?m)^\s*\d+\) (?=tests/.*?\.spec\.ts:)', text)[1:]
+for block in blocks[:20]:
+    lines = block.splitlines()
+    body = '\n'.join(lines[:28])[:2000]
+    body = re.sub(r'https?://[^\s]+', '[URL omitida]', body)
+    body = body.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+    print(f'::error title=Detalle de prueba::{body}')
+PYDIAG
 else
   diagnostic=$(grep 'WEBKIT_STORAGE_DIAGNOSTIC ' "$log_file" | tail -n 1 | cut -c1-1000 || true)
   if [ -n "$diagnostic" ]; then echo "::notice title=Diagnóstico IndexedDB::$diagnostic"; fi
