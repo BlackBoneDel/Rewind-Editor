@@ -14,6 +14,8 @@ export const uid = () => crypto.randomUUID();
 export const snap = (time: number, fps = 30) => Math.max(0, Math.round(time * fps) / fps);
 export const clipEnd = (c: Clip) => c.start + c.duration;
 export const durationOf = (p: Project) => p.clips.reduce((end,clip) => Math.max(end,clipEnd(clip)),0);
+/** Final de una pista sin construir un arreglo ni depender del límite de argumentos. */
+export const trackEnd = (p: Project, trackId: string) => p.clips.reduce((end, clip) => clip.trackId === trackId ? Math.max(end, clipEnd(clip)) : end, 0);
 export function makeClip(asset: Asset, trackId: string, start: number): Clip { return { id: uid(), assetId: asset.id, kind: asset.kind, trackId, start, duration: asset.kind === 'image' ? 8 : asset.duration, offset: 0, name: asset.name, x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, volume: 1 }; }
 export function demoProject(): Project { const asset: Asset = { id: 'demo-coast', name: 'Costa dorada.jpg', kind: 'image', duration: 8, mime: 'image/jpeg', size: 0, width: 1536, height: 1024, demo: true }; return { version: 1, name: 'Un buen comienzo', fps: 30, width: 1920, height: 1080, assets: [asset], tracks: [{ id:'text-1', kind:'text', name:'Texto 1', muted:false, hidden:false, locked:false }, { id:'video-1', kind:'video', name:'Video 1', muted:false, hidden:false, locked:false }, { id:'audio-1', kind:'audio', name:'Audio 1', muted:false, hidden:false, locked:false }], clips: [{ ...makeClip(asset, 'video-1', 0), id:'demo-clip' }, { id:'demo-title', kind:'text', trackId:'text-1', start:0, duration:8, offset:0, name:'Título de ejemplo', text:'A donde nos lleve el viento', x:0, y:0, scale:1, rotation:0, opacity:1, volume:1, color:'#ffffff', fontSize:54 }] }; }
 export function splitClip(project: Project, id: string, time: number): Project { const c = project.clips.find(x => x.id === id); if (!c || !Number.isFinite(time) || project.tracks.find(t => t.id === c.trackId)?.locked) return project; const at = snap(time, project.fps); if (at <= c.start || at >= clipEnd(c)) return project; const left = { ...c, duration: at - c.start }; const right = { ...c, id: uid(), start: at, offset: c.offset + (at - c.start), duration: clipEnd(c) - at }; return { ...project, clips: project.clips.flatMap(x => x.id === id ? [left, right] : [x]) }; }
@@ -21,7 +23,7 @@ export function splitClip(project: Project, id: string, time: number): Project {
 export function duplicateClip(project: Project, id: string): Project {
   const original = project.clips.find(c => c.id === id);
   if (!original || project.tracks.find(t => t.id === original.trackId)?.locked) return project;
-  const start = Math.max(...project.clips.filter(c => c.trackId === original.trackId).map(clipEnd));
+  const start = trackEnd(project, original.trackId);
   const copy: Clip = { ...original, id: uid(), start };
   return { ...project, clips: [...project.clips, copy] };
 }

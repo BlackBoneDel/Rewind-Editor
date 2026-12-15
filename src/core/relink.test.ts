@@ -28,6 +28,15 @@ describe('casos de relocalización',()=>{
     const p=demoProject();p.assets.push({...p.assets[0],id:'other',name:'otro.jpg'});p.clips.push({...p.clips[0],id:'other-clip',assetId:'other'});
     const n=relinkAsset(p,'demo-coast',image);expect(n.assets[1]).toBe(p.assets[1]);expect(n.clips[2]).toBe(p.clips[2]);
   });
+  it('comprueba muchas referencias sin exceder el límite de argumentos',()=>{
+    const p=demoProject();p.assets[0].kind='video';const clip={...p.clips[0],kind:'video' as const,duration:1};p.clips=Array.from({length:150_000},()=>clip);p.clips.push({...clip,id:'last',offset:4,duration:2});
+    expect(()=>relinkAsset(p,'demo-coast',{...image,kind:'video',duration:5})).toThrow('demasiado corto');
+    expect(relinkAsset(p,'demo-coast',{...image,kind:'video',duration:6}).clips.at(-1)?.assetId).toBe('replace');
+  });
+  it('ignora la duración de clips pertenecientes a otros medios',()=>{
+    const p=demoProject();p.assets[0].kind='video';p.clips[0].kind='video';p.clips[0].duration=2;p.clips.push({...p.clips[0],id:'other',assetId:'otro',duration:100});
+    expect(()=>relinkAsset(p,'demo-coast',{...image,kind:'video',duration:2})).not.toThrow();
+  });
   it('utiliza el máximo de todos los fragmentos para exigir duración',()=>{
     const p=demoProject();p.assets[0].kind='video';p.clips[0].kind='video';p.clips[0].duration=1;p.clips.push({...p.clips[0],id:'later',offset:4,duration:2});
     expect(()=>relinkAsset(p,'demo-coast',{...image,kind:'video',duration:5})).toThrow('demasiado corto');

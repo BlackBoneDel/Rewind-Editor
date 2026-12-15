@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { demoProject, duplicateClip, splitClip, durationOf, formatTime, projectValid, timelineFits, snap, activeAt, updateClip } from './project';
+import { demoProject, duplicateClip, splitClip, durationOf, formatTime, projectValid, timelineFits, trackEnd, snap, activeAt, updateClip } from './project';
 describe('timeline', () => {
   it('splits at the frame and preserves source position', () => { const p=demoProject(); const next=splitClip(p,'demo-clip',3.012); const pieces=next.clips.filter(c=>c.kind==='image'); expect(pieces).toHaveLength(2); expect(pieces[0].duration).toBe(3); expect(pieces[1].offset).toBe(3); expect(durationOf(next)).toBe(8); });
   it('keeps original project immutable on split', () => { const p=demoProject(); splitClip(p,'demo-clip',2);expect(p.clips).toHaveLength(2);expect(p.clips[0].duration).toBe(8); });
@@ -60,6 +60,10 @@ describe('duplicar clip',()=>{
   it('elige el final máximo, también con clips superpuestos y no ordenados',()=>{
     const p=demoProject();p.clips.push({...p.clips[0],id:'other',start:3,duration:10});
     expect(duplicateClip(p,'demo-clip').clips.at(-1)!.start).toBe(13);
+  });
+  it('procesa muchas referencias sin exceder el límite de argumentos',()=>{
+    const p=demoProject(),clip=p.clips[0];p.clips=Array.from({length:150_000},()=>clip);p.clips.push({...clip,id:'latest',start:12,duration:3});
+    expect(trackEnd(p,'video-1')).toBe(15);expect(trackEnd(p,'ausente')).toBe(0);expect(duplicateClip(p,'demo-clip').clips.at(-1)?.start).toBe(15);
   });
   it('no duplica un clip desconocido o bloqueado',()=>{
     const p=demoProject();expect(duplicateClip(p,'missing')).toBe(p);
