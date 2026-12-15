@@ -46,6 +46,7 @@ jobs:
           - { file: tests/e2e/webkit-decoder-diagnostic.spec.ts, label: decodificador }
           - { file: tests/e2e/webkit-vorbis-timeout.spec.ts, label: timeout-vorbis }
           - { file: tests/e2e/media.spec.ts, label: media }
+          - { file: tests/e2e/media-timeout.spec.ts, label: importacion-timeout }
           - { file: tests/e2e/positive-offset.spec.ts, label: offset }
           - { file: tests/e2e/sync.spec.ts, label: sync }
           - { file: tests/e2e/recovery.spec.ts, label: recovery }
