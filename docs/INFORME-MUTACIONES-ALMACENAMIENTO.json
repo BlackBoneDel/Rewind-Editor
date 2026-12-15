@@ -1,0 +1,190 @@
+{
+  "description": "Mutaciones manuales independientes de storage.ts; solo pruebas focalizadas con fake-indexeddb.",
+  "node": "v22.22.3",
+  "baselineTests": 32,
+  "sourceSha256": "c9266de9ac48c760abaf4e586b9ea4dcdbef3855145adc3e6db9d859a73f6610",
+  "testSha256": "0486c57da2ec5e39f625dbef83976a5ebaa14f44cf3879bdc2b100a8a8979a7f",
+  "counts": {
+    "killed": 22,
+    "survived": 0,
+    "invalid": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "name": "validar proyecto",
+      "before": "if (!projectValid(project))",
+      "after": "if (projectValid(project))",
+      "outcome": "killed",
+      "failedTests": 24
+    },
+    {
+      "id": 2,
+      "name": "congelar estado antes de esperar",
+      "before": "const snapshot = structuredClone(project)",
+      "after": "const snapshot = project",
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "id": 3,
+      "name": "detectar estado anterior",
+      "before": "if (old !== undefined)",
+      "after": "if (old === undefined)",
+      "outcome": "killed",
+      "failedTests": 24
+    },
+    {
+      "id": 4,
+      "name": "no sustituir estado inválido",
+      "before": "if (!projectValid(old))",
+      "after": "if (projectValid(old))",
+      "outcome": "killed",
+      "failedTests": 15
+    },
+    {
+      "id": 5,
+      "name": "comparar contenido",
+      "before": "JSON.stringify(old) === serialized",
+      "after": "JSON.stringify(old) !== serialized",
+      "outcome": "killed",
+      "failedTests": 15
+    },
+    {
+      "id": 6,
+      "name": "comparar todo el proyecto",
+      "before": "JSON.stringify(old) === serialized",
+      "after": "JSON.stringify(old.name) === JSON.stringify(project.name)",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 7,
+      "name": "conservar versión anterior",
+      "before": "store.put(old, PREVIOUS)",
+      "after": "store.put(project, PREVIOUS)",
+      "outcome": "killed",
+      "failedTests": 9
+    },
+    {
+      "id": 8,
+      "name": "conservar versión previa en su clave",
+      "before": "store.put(old, PREVIOUS)",
+      "after": "store.put(old, CURRENT)",
+      "outcome": "killed",
+      "failedTests": 12
+    },
+    {
+      "id": 9,
+      "name": "guardar estado actual",
+      "before": "store.put(snapshot, CURRENT)",
+      "after": "store.put(snapshot, PREVIOUS)",
+      "outcome": "killed",
+      "failedTests": 22
+    },
+    {
+      "id": 10,
+      "name": "validar recuperación",
+      "before": "if (!projectValid(saved))",
+      "after": "if (projectValid(saved))",
+      "outcome": "killed",
+      "failedTests": 9
+    },
+    {
+      "id": 11,
+      "name": "leer versión anterior",
+      "before": "const previous = store.get(PREVIOUS)",
+      "after": "const previous = store.get(CURRENT)",
+      "outcome": "killed",
+      "failedTests": 5
+    },
+    {
+      "id": 12,
+      "name": "detectar estado que se archiva",
+      "before": "if (current.result !== undefined)",
+      "after": "if (current.result === undefined)",
+      "outcome": "killed",
+      "failedTests": 6
+    },
+    {
+      "id": 13,
+      "name": "no sobrescribir archivos de recuperación",
+      "before": "store.add(current.result,",
+      "after": "store.put(current.result,",
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "id": 14,
+      "name": "archivar valor actual",
+      "before": "store.add(current.result,",
+      "after": "store.add(saved,",
+      "outcome": "killed",
+      "failedTests": 3
+    },
+    {
+      "id": 15,
+      "name": "recuperar valor anterior",
+      "before": "store.put(saved, CURRENT)",
+      "after": "store.put(current.result, CURRENT)",
+      "outcome": "killed",
+      "failedTests": 3
+    },
+    {
+      "id": 16,
+      "name": "recuperar en clave actual",
+      "before": "store.put(saved, CURRENT)",
+      "after": "store.put(saved, PREVIOUS)",
+      "outcome": "killed",
+      "failedTests": 4
+    },
+    {
+      "id": 17,
+      "name": "transacción al leer medios",
+      "before": "perform<Blob|undefined>('assets','readonly'",
+      "after": "perform<Blob|undefined>('assets','readwrite'",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 18,
+      "name": "eliminar medios",
+      "before": "s=>s.delete(id)",
+      "after": "s=>s.get(id)",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 19,
+      "name": "detectar error de cuota",
+      "before": "error.name==='QuotaExceededError'",
+      "after": "error.name!=='QuotaExceededError'",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 20,
+      "name": "describir errores genéricos",
+      "before": "error instanceof Error ? error.message",
+      "after": "error instanceof Error ? 'fallo'",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 21,
+      "name": "archivar incluso sin actual",
+      "before": "if (current.result !== undefined)",
+      "after": "if (true)",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 22,
+      "name": "no archivar sin actual",
+      "before": "if (current.result !== undefined)",
+      "after": "if (false)",
+      "outcome": "killed",
+      "failedTests": 5
+    }
+  ]
+}

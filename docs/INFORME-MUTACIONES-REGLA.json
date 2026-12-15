@@ -1,0 +1,259 @@
+{
+  "description": "Operadores binarios de timelineFits y ruler.ts; suite Vitest completa; copia aislada.",
+  "node": "v22.22.3",
+  "baselineTests": 152,
+  "sourceSha256": {
+    "core/project.ts": "4f9a8ced787beedbff0dda763a3f6202763efc4799062c8e8e4ebd1b933a6247",
+    "core/ruler.ts": "0c86342867a976ddcf0da951ba3f08c78f7f8c696ad7e6b8b0c52f24da965454"
+  },
+  "testSha256": {
+    "core/animation.test.ts": "15a09b9a2b6f232796a2e8cb2ec3ec8a074f63af55cba91d23d5ed3671b0b687",
+    "core/effects.test.ts": "f451248daba2675cbef89004ce76a57ad2c841c3e1c32189f1a3750caa38453e",
+    "core/project.test.ts": "aa4b0a0cae2d4ba7506a5c77507b5a53b013ce9c9972cedb025b256acf4da787",
+    "core/relink.test.ts": "c1b6d1b16a10a080c8c4d87cea4fd24651146e18d67be27a0a757c1ebb82a414",
+    "core/ruler.test.ts": "8ee3d6435463b621877ede34c963ccc07c97a9b4d66ce15510157c6ee4d9f74e",
+    "core/timeline.test.ts": "548643caa00211e7b9a6dc517e174975e6ba4562f405e8700d7de4d8787dbb0b",
+    "lib/backup.boundary.test.ts": "ca7ed6d594186727d782198a6f9921fa36525fba35a16576b344b1d5b72f3568",
+    "lib/backup.test.ts": "76384a4eebe7b964a4bed6ff0dfeda4eef6f7e4a19f06607c8cbfc073e65dece",
+    "lib/jobs.test.ts": "7245e0399dfef0b6ef7a266ddb1af8495dc1ddb243b410d111a9555cefdd718d",
+    "lib/lock.test.ts": "cf2d39fbe9bb9b7a62be0a004706d62b6602b9c57d60506cc7031c4744e1e659"
+  },
+  "counts": {
+    "killed": 20,
+    "survived": 1,
+    "invalid": 0
+  },
+  "results": [
+    {
+      "file": "core/project.ts",
+      "pos": 1348,
+      "end": 1350,
+      "operator": "&&",
+      "replacement": "||",
+      "line": 12,
+      "id": 1,
+      "outcome": "killed",
+      "failedTests": 7
+    },
+    {
+      "file": "core/project.ts",
+      "pos": 1330,
+      "end": 1332,
+      "operator": "&&",
+      "replacement": "||",
+      "line": 12,
+      "id": 2,
+      "outcome": "killed",
+      "failedTests": 7
+    },
+    {
+      "file": "core/project.ts",
+      "pos": 1299,
+      "end": 1301,
+      "operator": "&&",
+      "replacement": "||",
+      "line": 12,
+      "id": 3,
+      "outcome": "killed",
+      "failedTests": 9
+    },
+    {
+      "file": "core/project.ts",
+      "pos": 1283,
+      "end": 1285,
+      "operator": "&&",
+      "replacement": "||",
+      "line": 12,
+      "id": 4,
+      "outcome": "killed",
+      "failedTests": 9
+    },
+    {
+      "file": "core/project.ts",
+      "pos": 1255,
+      "end": 1257,
+      "operator": "&&",
+      "replacement": "||",
+      "line": 12,
+      "id": 5,
+      "outcome": "killed",
+      "failedTests": 11
+    },
+    {
+      "file": "core/project.ts",
+      "pos": 1294,
+      "end": 1296,
+      "operator": ">=",
+      "replacement": ">",
+      "line": 12,
+      "id": 6,
+      "outcome": "killed",
+      "failedTests": 23
+    },
+    {
+      "file": "core/project.ts",
+      "pos": 1344,
+      "end": 1345,
+      "operator": ">",
+      "replacement": ">=",
+      "line": 12,
+      "id": 7,
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "file": "core/project.ts",
+      "pos": 1372,
+      "end": 1374,
+      "operator": "<=",
+      "replacement": "<",
+      "line": 12,
+      "id": 8,
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "file": "core/project.ts",
+      "pos": 1359,
+      "end": 1360,
+      "operator": "+",
+      "replacement": "-",
+      "line": 12,
+      "id": 9,
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 226,
+      "end": 228,
+      "operator": "||",
+      "replacement": "&&",
+      "line": 3,
+      "id": 10,
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 200,
+      "end": 202,
+      "operator": "||",
+      "replacement": "&&",
+      "line": 3,
+      "id": 11,
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 187,
+      "end": 189,
+      "operator": "||",
+      "replacement": "&&",
+      "line": 3,
+      "id": 12,
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 196,
+      "end": 197,
+      "operator": "<",
+      "replacement": "<=",
+      "line": 3,
+      "id": 13,
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 234,
+      "end": 236,
+      "operator": "<=",
+      "replacement": "<",
+      "line": 3,
+      "id": 14,
+      "outcome": "survived",
+      "failedTests": 0
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 275,
+      "end": 276,
+      "operator": "/",
+      "replacement": "*",
+      "line": 4,
+      "id": 15,
+      "outcome": "killed",
+      "failedTests": 3
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 385,
+      "end": 386,
+      "operator": "*",
+      "replacement": "/",
+      "line": 6,
+      "id": 16,
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 372,
+      "end": 373,
+      "operator": "/",
+      "replacement": "*",
+      "line": 6,
+      "id": 17,
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 377,
+      "end": 378,
+      "operator": "*",
+      "replacement": "/",
+      "line": 6,
+      "id": 18,
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 461,
+      "end": 462,
+      "operator": "+",
+      "replacement": "-",
+      "line": 7,
+      "id": 19,
+      "outcome": "killed",
+      "failedTests": 3
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 453,
+      "end": 454,
+      "operator": "/",
+      "replacement": "*",
+      "line": 7,
+      "id": 20,
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "file": "core/ruler.ts",
+      "pos": 481,
+      "end": 482,
+      "operator": "*",
+      "replacement": "/",
+      "line": 7,
+      "id": 21,
+      "outcome": "killed",
+      "failedTests": 2
+    }
+  ]
+}

@@ -1,1 +1,82 @@
-# Rewind-Editor
+# Rewind Editor
+
+Editor de video local en el navegador. Esta versión es un **primer incremento funcional**, no una implementación completa de Concat. La revisión crítica del plan, con 56 sugerencias, está en [`docs/REVISION-PLAN.md`](docs/REVISION-PLAN.md). El MVP de alcance limitado cierra la fase 1; la fase 2 de fiabilidad y compatibilidad está en curso: véanse las [fases](docs/FASES.md) y la [verificación de fase 2](docs/VERIFICACION-FASE2.md).
+
+## Ejecutar
+
+Requiere Node.js 20.19+ o 22.12+.
+
+```sh
+npm install --legacy-peer-deps
+npm run dev
+```
+
+Abrir la dirección indicada por Vite. Para compilar y probar:
+
+```sh
+npm run build
+npm test
+
+# Repetir la suite unitaria 80 veces (opcional: npm run test:repeat -- 10):
+npm run test:repeat
+
+# Dos campañas de 80 mutaciones independientes en copias temporales:
+npm run test:mutation -- docs/INFORME-MUTACIONES-FASE2-CORE.json core
+npm run test:mutation -- docs/INFORME-MUTACIONES-FASE2-RECUPERACION.json recovery
+
+# Revisiones focalizadas de límites de copia y relocalización:
+npx vitest run src/lib/backup.boundary.test.ts
+npm run test:mutation:backup -- docs/INFORME-FASE2-LIMITES.json
+npm run test:mutation:relink -- docs/INFORME-MUTACIONES-RELOCALIZACION.json
+npm run test:mutation:timeline -- docs/INFORME-MUTACIONES-REGLA.json
+npm run test:mutation:storage -- docs/INFORME-MUTACIONES-ALMACENAMIENTO.json
+# Pruebas de mutación E2E de exportación; requieren Chromium de Playwright:
+npm run test:mutation:export -- docs/INFORME-MUTACIONES-EXPORTACION-E2E.json
+
+# Pruebas de navegador; instala Chromium de Playwright la primera vez:
+npx playwright install chromium
+npm run test:e2e
+
+# Con el servidor ya iniciado en el puerto 5174, prueba de duración (imagen estática):
+npm run test:stress
+# Exportación sintética con VFR, mezcla de audio y texto:
+REWIND_COMPLEX_SECONDS=60 npm run test:stress:complex
+```
+
+La revisión manual incremental, sus riesgos y el primer avance de fase 3 están en [`docs/AUDITORIA-MANUAL.md`](docs/AUDITORIA-MANUAL.md).
+
+La matriz de CI de `.github/workflows/quality.yml` está preparada para Node en Linux, Windows y macOS, y Chromium, Firefox y WebKit en Linux; **su configuración no implica que se hayan ejecutado esos trabajos**. Para seleccionar un motor local, instala el navegador Playwright y establece `REWIND_BROWSER` a `chromium`, `firefox` o `webkit`.
+
+El servidor de desarrollo escucha en `0.0.0.0` y configura COOP/COEP. Para un despliegue real se necesita HTTPS y configurar esas cabeceras en el servidor de producción; no basta la configuración del servidor Vite.
+
+## Qué funciona
+
+- Proyecto de demostración con una imagen incluida y texto editable. Se puede crear un proyecto vacío.
+- Importación local de imagen, video y audio que el navegador sea capaz de abrir; biblioteca con búsqueda y relocalización.
+- Clips en pistas de video, audio y texto; agregar pistas, mover clips, seleccionar, dividir, duplicar al final de la misma pista, eliminar y cambiar inicio/duración. Los bordes se pueden recortar arrastrando o con las flechas del teclado.
+- Imán opcional para ajustar al cabezal y a bordes cercanos. El modo ripple desplaza clips posteriores **de la misma pista** al recortar el final o eliminar; rechaza ediciones ambiguas con clips superpuestos.
+- Transformación básica, opacidad, volumen, texto y color. Fotogramas clave lineales de posición, escala, rotación y opacidad, compartidos por preview y exportación. Deshacer/rehacer y controles de bloqueo/visibilidad/silencio de pista.
+- Seis estilos de color para imágenes y videos y controles de brillo, contraste, saturación, escala de grises, sepia y desenfoque. Se aplican a la vista previa y la exportación; el desenfoque se expresa en píxeles del proyecto.
+- Reproducción, cabezal, navegación por frames y zoom de timeline.
+- Guardado del proyecto en IndexedDB; medios en OPFS si está disponible o IndexedDB como alternativa. Al guardar cambios se conserva una única versión anterior del proyecto en la misma transacción. Si el proyecto guardado resulta inválido, la alerta permite descargarlo sin validar y, previa confirmación, intentar recuperar esa versión anterior. La versión anterior puede no existir y no incluye una copia separada de los medios; algunos podrían faltar. Los datos quedan sujetos a cuota y políticas del navegador. Con Web Locks, solo una pestaña del mismo origen puede editar; sin esa API se muestra un aviso y debes usar una sola pestaña. El navegador puede advertir al cerrar con cambios pendientes, pero no garantiza evitar pérdidas ante cierres forzados.
+- Desde la biblioteca, **Descargar copia completa** y **Restaurar copia completa** usan el formato propio `.rewindpack`, sin compresión, que incluye proyecto y medios disponibles. Máximo 256 MiB por copia. Se verifica SHA-256 de cada medio antes de restaurar; no es cifrado ni una firma de autenticidad. Restaurar reemplaza el proyecto abierto y utiliza nuevos identificadores para los medios. Guarda una copia anterior antes de restaurar y espera a que termine el guardado local.
+- Exportación local WebM (VP9 o VP8 según compatibilidad, audio Opus si hay pistas de audio), con opciones 720p, 1080p y 2160p (4K en proyectos 16:9), sujetas a que el navegador admita la configuración. Usa Mediabunny y WebCodecs; la salida es de 8 bits. En navegadores compatibles se escribe progresivamente al destino elegido; en otros se crea el archivo en memoria antes de descargarlo.
+- Exportación e importación del JSON propio de Rewind. **El JSON no incluye los medios**. Los medios nuevos incorporan una huella SHA-256 calculada localmente de forma incremental: al abrir el JSON se compara con el contenido disponible antes de reutilizarlo. Los JSON antiguos sin huella y los medios que no coincidan requieren vinculación explícita; al volver a vincular se utiliza el archivo elegido, sin verificar que sea el original. La huella no es una firma ni autentica el origen del proyecto. No es un respaldo autocontenido ni un proyecto Concat.
+
+El proyecto de ejemplo usa una imagen generada para esta aplicación; no es material de Concat.
+
+## Límites y trabajo pendiente
+
+- Aún no hay paridad con Concat ni importación/exportación de su formato. Tampoco hay motor Rust/WASM, editor de curvas Bézier, catálogo avanzado de efectos, transiciones, proxies, waveforms, IA, MCP, WebGPU o render en workers.
+- La exportación WebM requiere soporte de los códecs implicados; no se ofrece H.264/HEVC/AV1 ni 10-bit; 2160p no está garantizado en todos los equipos. Si un archivo presentado como audio no contiene una pista de audio, la exportación informa del error. La ruta de exportación utiliza lienzo y decodificación en el contexto principal y puede ser lenta en proyectos grandes. Por seguridad, se rechaza una salida que exceda 16384 píxeles en cualquier dimensión.
+- Los filtros dependen de la compatibilidad del navegador con CSS y Canvas 2D; la apariencia puede variar ligeramente entre preview y exportación.
+- El preview usa elementos multimedia del navegador y un reloj de interfaz; la precisión de frame y la sincronización en medios VFR no se han validado para uso profesional.
+- La línea de tiempo está limitada a **24 horas**; es un límite de esta implementación, no una garantía de exportación a esa duración. Se rechazan ediciones y proyectos que lo excedan. Si un proyecto almacenado anteriormente supera el límite, no se sobrescribe y se ofrece descargar sus datos sin validar como JSON, sin medios. Las copias `.rewindpack` antiguas que superen el límite no se pueden restaurar en esta versión; conserva el archivo original. Un medio de más de 24 horas puede importarse, pero no añadirse completo a la línea de tiempo.
+- Las pistas pueden superponerse; ripple solo afecta la misma pista y no enlaza ni desplaza otras pistas. El recorte izquierdo no ejecuta ripple. El historial se guarda en memoria de sesión.
+- El navegador puede eliminar el almacenamiento local; conserva originales y copias completas en otro lugar. La copia tiene límite de 256 MiB y calcula hashes leyendo cada archivo en memoria; no hay funcionamiento offline completo de la aplicación. Si falla la limpieza tras una restauración interrumpida pueden quedar archivos huérfanos. Las versiones anteriores y los datos archivados durante la recuperación ocupan cuota local y no sustituyen una copia externa; no se eliminan automáticamente los archivos de recuperación.
+- La relocalización verifica tipo y duración necesaria, pero no demuestra que el archivo sea idéntico al original. Los proyectos locales antiguos sin huella y los JSON antiguos requieren vinculación explícita. Si queda un archivo local, se puede descargar sin verificar desde la biblioteca para inspeccionarlo y elegirlo manualmente; podría no ser el original. Las pruebas VFR y de audio son limitadas; se verificaron exportaciones sintéticas largas, pero faltan más medios y códecs y pruebas en otros motores y sistemas operativos.
+- No hay límites comerciales ni marcas de agua, pero sí restricciones reales de códecs, memoria, cuota y navegador.
+
+## Privacidad y licencias
+
+Los medios se procesan localmente y no se suben por la aplicación. Las dependencias se listan en `package-lock.json`; Mediabunny se distribuye bajo MPL-2.0. Esta versión no incluye código de Concat. La posible reutilización futura de su código requiere cumplir AGPL-3.0-or-later y las licencias de terceros.

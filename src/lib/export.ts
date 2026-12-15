@@ -1,0 +1,43 @@
+import { ALL_FORMATS, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, Output, QUALITY_HIGH, StreamTarget, WebMOutputFormat, canEncodeAudio, canEncodeVideo } from 'mediabunny';
+import type { Project, Clip } from '../core/project';
+import { activeAt, durationOf } from '../core/project';
+import { resolveClipAt } from '../core/animation';
+import { adjustmentsOf, filterString, hasAdjustments } from '../core/effects';
+import { runCooperatingJobs } from './jobs';
+
+/** A deliberately conservative first exporter. Uses bounded decoded audio blocks and no upload. */
+export async function exportProject(project: Project, files: Map<string, Blob>, onProgress: (n:number)=>void, signal:AbortSignal, fileStream?:FileSystemWritableFileStream, exportHeight=720): Promise<Blob | null> {
+  const { fps }=project; const height=exportHeight, width=Math.max(2,Math.round((height*project.width/project.height)/2)*2), duration=durationOf(project);
+  if(!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width>16384 || height>16384) throw new Error('La relación de aspecto produce una resolución no compatible.');
+  if (!duration) throw new Error('Añade un clip antes de exportar.');
+  if (typeof VideoEncoder==='undefined') throw new Error('Este navegador no permite exportar: WebCodecs no está disponible.');
+  const codec = await canEncodeVideo('vp9',{width,height,frameRate:fps}) ? 'vp9' : await canEncodeVideo('vp8',{width,height,frameRate:fps}) ? 'vp8' : null;
+  if (!codec) throw new Error(`Este navegador no ofrece VP8 o VP9 para ${width} × ${height} a ${fps} fps. Prueba una resolución menor.`);
+  const inputs:Input[]=[]; const videoSinks=new Map<string,CanvasSink>(); const videoStarts=new Map<string,number>(); const audioTracks=new Map<string, AudioBufferSink>(); const images=new Map<string,ImageBitmap>();
+  try {
+    for (const asset of project.assets) {
+      if (!project.clips.some(c=>c.assetId===asset.id)) continue;
+      const blob=files.get(asset.id); if (!blob) throw new Error(`Falta el archivo ${asset.name}. Vuelve a importarlo.`);
+      if (asset.kind==='image') { images.set(asset.id,await createImageBitmap(blob)); continue; }
+      const input=new Input({source:new BlobSource(blob),formats:ALL_FORMATS}); inputs.push(input);
+      if (asset.kind==='video') { const track=await input.getPrimaryVideoTrack(); if (!track || !(await track.canDecode())) throw new Error(`No se puede decodificar el video ${asset.name}.`); videoSinks.set(asset.id,new CanvasSink(track,{poolSize:2})); videoStarts.set(asset.id,await track.getFirstTimestamp()); }
+      const audio=await input.getPrimaryAudioTrack(); if (asset.kind==='audio' && !audio) throw new Error(`No se encontró una pista de audio en ${asset.name}.`); if (audio) { if (!(await audio.canDecode())) throw new Error(`No se puede decodificar el audio de ${asset.name}.`); audioTracks.set(asset.id,new AudioBufferSink(audio)); }
+    }
+    const audible=project.clips.filter(c=>c.assetId && audioTracks.has(c.assetId) && !project.tracks.find(t=>t.id===c.trackId)?.muted && c.volume>0);
+    if (audible.length && !(await canEncodeAudio('opus',{numberOfChannels:2,sampleRate:48000}))) throw new Error('Este navegador no puede codificar el audio Opus necesario para esta exportación.');
+    const canvas=document.createElement('canvas'); canvas.width=width; canvas.height=height; const ctx=canvas.getContext('2d'); if(!ctx) throw new Error('No se pudo crear el lienzo de exportación.');
+    const target=fileStream ? new StreamTarget(new WritableStream({write: chunk=>fileStream.write({type:'write',position:chunk.position,data:chunk.data}),close:()=>fileStream.close(),abort:reason=>fileStream.abort(reason)})) : new BufferTarget(); const output=new Output({format:new WebMOutputFormat(),target}); const videoSource=new CanvasSource(canvas,{codec,quality:QUALITY_HIGH}); output.addVideoTrack(videoSource,{frameRate:fps}); const audioSource=audible.length ? new AudioBufferSource({codec:'opus',quality:QUALITY_HIGH}) : null; if(audioSource) output.addAudioTrack(audioSource); await output.start();
+    const trackOrder=[...project.tracks].reverse();
+    const draw = async (original:Clip,t:number) => {
+      const c=resolveClipAt(original,t);
+      ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,c.opacity)); ctx.translate(width/2+c.x*width/project.width,height/2+c.y*height/project.height); ctx.rotate(c.rotation*Math.PI/180); ctx.scale(c.scale,c.scale);
+      if(c.kind==='text') { ctx.fillStyle=c.color || '#ffffff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`700 ${(c.fontSize || 54)*height/project.height}px sans-serif`; ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=8; ctx.fillText(c.text || '',0,0,width*.9); }
+      else if(c.assetId) { if(hasAdjustments(c) && !('filter' in ctx))throw new Error('Este navegador no permite exportar los ajustes de color.'); if('filter' in ctx)ctx.filter=filterString(adjustmentsOf(c),width/project.width); const source=c.kind==='image' ? images.get(c.assetId) : (await videoSinks.get(c.assetId)?.getCanvas(Math.max(videoStarts.get(c.assetId)??0,c.offset+t-c.start)))?.canvas; if(!source)throw new Error(`No se pudo obtener un frame de ${c.name} en ${t.toFixed(2)} s.`); const sw=source.width, sh=source.height; const scale=Math.min(width/sw,height/sh); ctx.drawImage(source,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale); }
+      ctx.restore();
+    };
+    const videoJob=async(jobSignal:AbortSignal)=>{const n=Math.ceil(duration*fps); for(let i=0;i<n;i++){ if(jobSignal.aborted) throw new DOMException('Cancelado','AbortError'); const t=i/fps; ctx.fillStyle='#000';ctx.fillRect(0,0,width,height); for(const track of trackOrder){ if(track.hidden) continue; for(const clip of project.clips.filter(c=>c.trackId===track.id && c.kind!=='audio' && activeAt(c,t))) await draw(clip,t); } await videoSource.add(t,Math.min(1/fps,duration-t)); onProgress((i+1)/n); } videoSource.close(); };
+    const audioJob=async(jobSignal:AbortSignal)=>{ if(!audioSource) return; const rate=48000, block=48000; const streams=audible.map(c=>({ clip:c, iter:audioTracks.get(c.assetId!)!.buffers(c.offset,c.offset+c.duration), current:null as Awaited<ReturnType<AudioBufferSink['getBuffer']>> })); try { for(let pos=0;pos<Math.ceil(duration*rate);pos+=block){ if(jobSignal.aborted) throw new DOMException('Cancelado','AbortError'); const length=Math.min(block,Math.ceil(duration*rate)-pos); const out=new AudioBuffer({length,numberOfChannels:2,sampleRate:rate}); for(const stream of streams){ const c=stream.clip; const from=Math.max(pos/rate,c.start), to=Math.min((pos+length)/rate,c.start+c.duration); if(to<=from)continue; while(true){ if(!stream.current){ const next=await stream.iter.next(); if(next.done)break; stream.current=next.value; } const sample=stream.current; const sampleStart=c.start + sample.timestamp-c.offset, sampleEnd=sampleStart+sample.duration; if(sampleEnd<=from){stream.current=null;continue;} if(sampleStart>=to)break; const a=Math.max(from,sampleStart),b=Math.min(to,sampleEnd); for(let ch=0;ch<2;ch++){const dest=out.getChannelData(ch), src=sample.buffer.getChannelData(Math.min(ch,sample.buffer.numberOfChannels-1)); const begin=Math.max(0,Math.ceil(a*rate-pos)), end=Math.min(length,Math.ceil(b*rate-pos)); for(let i=begin;i<end;i++){const srcIndex=Math.floor((pos/rate+i/rate-sampleStart)*sample.buffer.sampleRate); if(srcIndex>=0 && srcIndex<src.length)dest[i]+=src[srcIndex]*c.volume; }} if(sampleEnd<=to+1e-9)stream.current=null; else break; } } await audioSource.add(out); } audioSource.close(); } finally { await Promise.allSettled(streams.map(s=>s.iter.return())); } };
+    try { await runCooperatingJobs(signal,[videoJob,audioJob]); await output.finalize(); } catch(e){ await output.cancel().catch(()=>{}); throw e; }
+    if(target instanceof BufferTarget){if(!target.buffer)throw new Error('No se pudo finalizar el archivo.');return new Blob([target.buffer],{type:'video/webm'});} return null;
+  } finally { inputs.forEach(i=>i.dispose()); images.forEach(i=>i.close()); }
+}

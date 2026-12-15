@@ -1,0 +1,41 @@
+{
+  "name": "rewind-editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "test": "vitest run src",
+    "preview": "vite preview --host 0.0.0.0",
+    "test:e2e": "playwright test",
+    "test:repeat": "node scripts/repeat-tests.mjs",
+    "test:mutation": "node scripts/mutation-tests.mjs",
+    "test:mutation:backup": "node scripts/mutation-backup-boundary.mjs",
+    "test:stress": "node tests/stress/long-export.mjs",
+    "test:mutation:relink": "node scripts/mutation-relink.mjs",
+    "test:stress:complex": "node tests/stress/complex-export.mjs",
+    "test:mutation:timeline": "node scripts/mutation-timeline-safety.mjs",
+    "test:mutation:storage": "node scripts/mutation-storage.mjs",
+    "test:mutation:export": "node scripts/mutation-export-e2e.mjs",
+    "test:mutation:cache": "node scripts/mutation-cache-e2e.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "^1.8.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "lucide-react": "^0.577.0",
+    "mediabunny": "^1.38.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.57.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "fake-indexeddb": "^6.2.9",
+    "vitest": "^4.0.0"
+  }
+}
