@@ -31,5 +31,6 @@ describe('apertura de JSON y medios',()=>{
  it('rechaza un id nuevo vacío',async()=>expect(prepareOpenProject(base(),empty,meta,missing,demo,()=> '')).rejects.toThrow('identificador seguro'));
  it('no reutiliza un recurso de otro tipo con el mismo id',async()=>expect(prepareOpenProject(base(),new Map([['video',blob]]),new Map([['video',{kind:'audio' as const,demo:false}]]),missing,demo,id)).rejects.toThrow('otro medio'));
  it('propaga fallos de almacenamiento sin modificar el proyecto',async()=>{const p=base(),copy=structuredClone(p);await expect(prepareOpenProject(p,empty,meta,async()=>{throw new Error('disco');},demo,id)).rejects.toThrow('disco');expect(p).toEqual(copy);});
+ it('reasigna referencias cuyo identificador antiguo es vacío',async()=>{const p=base();p.assets=[{...asset,id:''}];p.clips=[{...p.clips[0],assetId:''}];const r=await prepareOpenProject(p,empty,meta,missing,demo,id);expect(r.project.assets[0].id).toBe('new-id');expect(r.project.clips[0].assetId).toBe('new-id');});
  it('mantiene los clips de texto sin cambios',async()=>{const p=base();p.clips.push(demoProject().clips[1]);const r=await prepareOpenProject(p,empty,meta,missing,demo,id);expect(r.project.clips[1]).toEqual(p.clips[1]);});
 });

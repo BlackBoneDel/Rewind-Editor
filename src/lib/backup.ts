@@ -50,6 +50,6 @@ export async function readBackup(blob:Blob):Promise<{project:Project;files:Map<s
 /** Nuevos IDs evitan sobrescribir archivos del proyecto actual al restaurar. */
 export function rekeyBackup(project:Project, files:Map<string,Blob>, makeId:()=>string, reservedIds:ReadonlySet<string>=new Set()):{project:Project;files:Map<string,Blob>} {
   const ids=new Map<string,string>(), result=new Map<string,Blob>(), reserved=new Set([...reservedIds,...project.assets.map(a=>a.id)]);
-  for(const asset of project.assets){const blob=files.get(asset.id);if(!blob)throw failure(`falta ${asset.name}.`);const id=makeId();if(reserved.has(id)||result.has(id))throw failure('identificador duplicado.');ids.set(asset.id,id);result.set(id,blob);}
-  return {project:{...project,assets:project.assets.map(a=>({...a,id:ids.get(a.id)!,demo:false})),clips:project.clips.map(c=>c.assetId?{...c,assetId:ids.get(c.assetId)!}:c)},files:result};
+  for(const asset of project.assets){const blob=files.get(asset.id);if(!blob)throw failure(`falta ${asset.name}.`);const id=makeId();if(typeof id!=='string'||!id||reserved.has(id)||result.has(id))throw failure('identificador duplicado o inválido.');ids.set(asset.id,id);result.set(id,blob);}
+  return {project:{...project,assets:project.assets.map(a=>({...a,id:ids.get(a.id)!,demo:false})),clips:project.clips.map(c=>c.assetId!==undefined && ids.has(c.assetId)?{...c,assetId:ids.get(c.assetId)!}:c)},files:result};
 }

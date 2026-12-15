@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 const mutations=[
+  ['demo opcional','a.demo===undefined','a.demo!==undefined'],
   ['matrices dispersas','for (const collection of [p.tracks,p.clips,p.assets]) for (const item of collection) if (item == null) return false;',''],
   ['tipo del recurso','assetsById.get(c.assetId)===c.kind','assetsById.get(c.assetId)!==c.kind'],
   ['tipo de pista',"tracksById.get(c.trackId)===(c.kind==='text'?'text':c.kind==='audio'?'audio':'video')","tracksById.get(c.trackId)!==(c.kind==='text'?'text':c.kind==='audio'?'audio':'video')"],
@@ -23,7 +24,7 @@ try{
   cpSync(resolve(root,'src'),join(dir,'src'),{recursive:true});symlinkSync(resolve(root,'node_modules'),join(dir,'node_modules'),'dir');
   const file=join(dir,'src/core/project.ts'),source=readFileSync(file,'utf8'),runner=resolve(root,'node_modules/vitest/vitest.mjs');
   function run(name){const output=join(dir,`${name}.json`),child=spawnSync(process.execPath,[runner,'run','src/core/project.test.ts','--root',dir,'--reporter=json',`--outputFile=${output}`],{cwd:dir,encoding:'utf8',timeout:30000});let report;try{report=JSON.parse(readFileSync(output,'utf8'));}catch{}return {child,report};}
-  const base=run('baseline');if(base.child.status!==0||!base.report?.success||base.report.numTotalTests!==70||base.report.numPendingTests!==0)throw Error('La línea base de 70 pruebas falló.');
+  const base=run('baseline');if(base.child.status!==0||!base.report?.success||base.report.numTotalTests!==71||base.report.numPendingTests!==0)throw Error('La línea base de 71 pruebas falló.');
   for(const [name,before,after] of mutations){if(source.split(before).length!==2)throw Error(`Mutación no única: ${name}`);writeFileSync(file,source.replace(before,after));let r;try{r=run(`m${results.length}`);}finally{writeFileSync(file,source);}
     const complete=r.report?.numTotalTests===base.report.numTotalTests&&r.report.numPendingTests===0&&r.report.testResults?.every(t=>t.assertionResults?.length>0);
     const outcome=r.child.error||r.child.signal||!complete?'invalid':r.report.numFailedTests>0&&r.child.status!==0?'killed':r.report.success&&r.child.status===0?'survived':'invalid';

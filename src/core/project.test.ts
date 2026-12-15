@@ -156,6 +156,9 @@ describe('referencias indexadas del proyecto',()=>{
   it.each(['tracks','assets','clips'] as const)('rechaza huecos en la colección %s sin lanzar excepciones',key=>{
     const p=demoProject();delete p[key][0];expect(()=>projectValid(p)).not.toThrow();expect(projectValid(p)).toBe(false);
   });
+  it('acepta un recurso sin la propiedad opcional demo',()=>{
+    const p=demoProject();delete p.assets[0].demo;expect(projectValid(p)).toBe(true);
+  });
   it('valida muchos recursos y clips independientes en orden inverso',()=>{
     const p=demoProject(),asset=p.assets[0],clip=p.clips[0],count=20000;
     p.assets=Array.from({length:count},(_,i)=>({...asset,id:`asset-${i}`}));

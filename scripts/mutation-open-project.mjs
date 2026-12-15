@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import { join,resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 const changes=[
+ ['referencia antigua vacía en JSON','open-project.ts','c.assetId!==undefined && replacements.has(c.assetId)','c.assetId && replacements.has(c.assetId)'],
+ ['referencia antigua vacía en copia','backup.ts','c.assetId!==undefined && ids.has(c.assetId)','c.assetId && ids.has(c.assetId)'],
+ ['identificador nuevo no vacío en copia','backup.ts',"typeof id!=='string'||!id||reserved.has(id)","typeof id!=='string'||reserved.has(id)"],
  ['comparar huella','open-project.ts','await fingerprint(candidate)===asset.sha256','true'],
  ['requiere huella','open-project.ts','!asset.unlinked && asset.sha256','!asset.unlinked'],
  ['respetar desvinculación','open-project.ts','!asset.unlinked && asset.sha256','asset.sha256'],
@@ -21,7 +24,7 @@ const root=process.cwd(),dir=mkdtempSync(join(tmpdir(),'rewind-open-mut-')),resu
 try{
  cpSync(resolve(root,'src'),join(dir,'src'),{recursive:true});symlinkSync(resolve(root,'node_modules'),join(dir,'node_modules'),'dir');
  const runner=resolve(root,'node_modules/vitest/vitest.mjs');
- function run(label){const reportFile=join(dir,`${label}.json`),child=spawnSync(process.execPath,[runner,'run','src/lib/open-project.test.ts','src/lib/storage.test.ts','--root',dir,'--reporter=json',`--outputFile=${reportFile}`],{cwd:dir,encoding:'utf8',timeout:30000});let report;try{report=JSON.parse(readFileSync(reportFile,'utf8'));}catch{}return {child,report};}
+ function run(label){const reportFile=join(dir,`${label}.json`),child=spawnSync(process.execPath,[runner,'run','src/lib/open-project.test.ts','src/lib/storage.test.ts','src/lib/backup.test.ts','--root',dir,'--reporter=json',`--outputFile=${reportFile}`],{cwd:dir,encoding:'utf8',timeout:30000});let report;try{report=JSON.parse(readFileSync(reportFile,'utf8'));}catch{}return {child,report};}
  const base=run('base');if(base.child.status!==0||!base.report?.success||base.report.numPendingTests!==0)throw Error('Falló la línea base');
  for(const [name,file,before,after] of changes){
   const path=join(dir,'src/lib',file),source=readFileSync(path,'utf8');if(source.split(before).length!==2)throw Error(`Mutación no única: ${name}`);

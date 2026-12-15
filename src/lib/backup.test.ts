@@ -32,6 +32,13 @@ describe('copias autocontenidas',()=>{
   it('rechaza recursos ausentes al reasignar',()=>{expect(()=>rekeyBackup(demoProject(),new Map(),()=> 'nuevo')).toThrow('falta');});
 });
 
+it('restaura referencias con identificador antiguo vacío',async()=>{
+  const p=demoProject();p.assets[0].id='';p.clips[0].assetId='';expect(projectValid(p)).toBe(true);
+  const parsed=await readBackup(await createBackup(p,new Map([['',new Blob(['x'])]])));
+  const result=rekeyBackup(parsed.project,parsed.files,()=> 'nuevo');
+  expect(result.project.clips[0].assetId).toBe('nuevo');expect(projectValid(result.project)).toBe(true);expect(await result.files.get('nuevo')?.text()).toBe('x');
+});
+it('rechaza un identificador nuevo vacío',()=>{expect(()=>rekeyBackup(demoProject(),new Map([['demo-coast',new Blob(['x'])]]),()=> '')).toThrow('inválido');});
 it('rechaza IDs que coinciden con el proyecto original o el actual',()=>{
   const p=demoProject(),files=new Map([['demo-coast',new Blob(['x'])]]);
   expect(()=>rekeyBackup(p,files,()=> 'demo-coast')).toThrow('duplicado');

@@ -27,5 +27,5 @@ export async function prepareOpenProject(
     if(!id || reserved.has(id) || await load(id))throw new Error('No se pudo asignar un identificador seguro al medio sin vincular.');
     reserved.add(id);replacements.set(asset.id,id);assets.push({...asset,id,unlinked:true});unlinked++;
   }
-  return {project:{...project,assets,clips:project.clips.map(c=>c.assetId && replacements.has(c.assetId)?{...c,assetId:replacements.get(c.assetId)!}:c)},files:loaded,unlinked};
+  return {project:{...project,assets,clips:project.clips.map(c=>c.assetId!==undefined && replacements.has(c.assetId)?{...c,assetId:replacements.get(c.assetId)!}:c)},files:loaded,unlinked};
 }
