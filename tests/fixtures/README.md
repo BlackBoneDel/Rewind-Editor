@@ -26,3 +26,9 @@ ffmpeg -y -f lavfi -i 'sine=frequency=660:sample_rate=44100:duration=2' -c:a lib
 ```sh
 ffmpeg -y -itsoffset 1 -f lavfi -i "color=c=black:s=160x90:r=30:d=2,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='lt(t,0.25)'" -f lavfi -i "aevalsrc='if(gte(t,1)*lt(t,1.25),0.6*sin(2*PI*1000*t),0)':s=48000:d=3" -map 0:v -map 1:a -c:v libvpx -b:v 120k -c:a libopus -shortest -copyts -avoid_negative_ts disabled tests/fixtures/positive-offset.webm
 ```
+
+- `vorbis-gap.webm`: VP9/Vorbis sintético de 4 s con tono de 440 Hz, un hueco de aproximadamente 1 s en las marcas de tiempo del audio y tono después del hueco. Se usa para comprobar el tratamiento de discontinuidades, recortes y desplazamientos sin concatenar los paquetes.
+
+```sh
+ffmpeg -y -f lavfi -i 'color=c=white:s=160x90:r=10:d=4' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=4' -filter_complex "[1:a]aselect='not(between(t,1,2))'[a]" -map 0:v -map '[a]' -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libvorbis tests/fixtures/vorbis-gap.webm
+```

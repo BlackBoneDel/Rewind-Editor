@@ -6,6 +6,7 @@ import { adjustmentsOf, filterString, hasAdjustments } from '../core/effects';
 import { runCooperatingJobs } from './jobs';
 import { prepareCodecSubsystem } from './codec-preflight';
 import { withDeadline } from './deadline';
+import { registerVorbisDecoder } from './vorbis-decoder';
 
 /** A deliberately conservative first exporter. Uses bounded decoded audio blocks and no upload. */
 export async function exportProject(project: Project, files: Map<string, Blob>, onProgress: (n:number)=>void, signal:AbortSignal, fileStream?:FileSystemWritableFileStream, exportHeight=720): Promise<Blob | null> {
@@ -13,6 +14,7 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
   if(!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width>16384 || height>16384) throw new Error('La relación de aspecto produce una resolución no compatible.');
   if (!duration) throw new Error('Añade un clip antes de exportar.');
   if (typeof VideoEncoder==='undefined') throw new Error('Este navegador no permite exportar: WebCodecs no está disponible.');
+  registerVorbisDecoder();
   await prepareCodecSubsystem();
   if(signal.aborted)throw new DOMException('Cancelado','AbortError');
   const codec = await canEncodeVideo('vp9',{width,height,frameRate:fps}) ? 'vp9' : await canEncodeVideo('vp8',{width,height,frameRate:fps}) ? 'vp8' : null;

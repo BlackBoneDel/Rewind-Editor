@@ -45,6 +45,7 @@ jobs:
           - { file: tests/e2e/webkit-codec-diagnostic.spec.ts, label: codecs }
           - { file: tests/e2e/webkit-decoder-diagnostic.spec.ts, label: decodificador }
           - { file: tests/e2e/webkit-vorbis-timeout.spec.ts, label: timeout-vorbis }
+          - { file: tests/e2e/vorbis-sync.spec.ts, label: vorbis-sync }
           - { file: tests/e2e/media.spec.ts, label: media }
           - { file: tests/e2e/media-timeout.spec.ts, label: importacion-timeout }
           - { file: tests/e2e/positive-offset.spec.ts, label: offset }
@@ -64,7 +65,7 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps webkit
-      - if: contains(fromJSON('["audio-independiente","media","offset","sync","formatos"]'), matrix.label)
+      - if: contains(fromJSON('["audio-independiente","media","offset","sync","formatos","timeout-vorbis","vorbis-sync"]'), matrix.label)
         run: npm install --no-save --legacy-peer-deps @ffmpeg-installer/linux-x64@4.1.0
       - run: bash scripts/ci-with-annotations.sh npx playwright test ${{ matrix.file }} --workers=1
         env:
