@@ -56,6 +56,8 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps webkit
+      - if: matrix.label == 'audio-independiente'
+        run: npm install --no-save --legacy-peer-deps @ffmpeg-installer/linux-x64@4.1.0
       - run: bash scripts/ci-with-annotations.sh npx playwright test ${{ matrix.file }} --workers=1
         env:
           REWIND_BROWSER: webkit
