@@ -7,6 +7,6 @@ export function withDeadline<T>(operation: () => Promise<T>, signal: AbortSignal
     const abort=()=>finish(()=>reject(new DOMException('Cancelado','AbortError')));
     const timer=setTimeout(()=>finish(()=>reject(new Error(`${label} tardó demasiado. Este navegador puede no admitir el formato.`))),milliseconds);
     signal?.addEventListener('abort',abort,{once:true});
-    Promise.resolve().then(operation).then(value=>finish(()=>resolve(value)),error=>finish(()=>reject(error)));
+    Promise.resolve().then(()=>{if(settled)throw new DOMException('Cancelado','AbortError');return operation();}).then(value=>finish(()=>resolve(value)),error=>finish(()=>reject(error)));
   });
 }
