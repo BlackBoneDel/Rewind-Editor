@@ -46,6 +46,10 @@ jobs:
           - { file: tests/e2e/positive-offset.spec.ts, label: offset }
           - { file: tests/e2e/sync.spec.ts, label: sync }
           - { file: tests/e2e/recovery.spec.ts, label: recovery }
+          - { file: tests/e2e/editor.spec.ts, label: editor }
+          - { file: tests/e2e/formats.spec.ts, label: formatos }
+          - { file: tests/e2e/cancellation.spec.ts, label: cancelacion }
+          - { file: tests/e2e/invalid-audio.spec.ts, label: audio-invalido }
     name: WebKit diagnóstico (${{ matrix.label }})
     runs-on: ubuntu-24.04
     steps:
@@ -56,7 +60,7 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps webkit
-      - if: contains(fromJSON('["audio-independiente","media","offset","sync"]'), matrix.label)
+      - if: contains(fromJSON('["audio-independiente","media","offset","sync","formatos"]'), matrix.label)
         run: npm install --no-save --legacy-peer-deps @ffmpeg-installer/linux-x64@4.1.0
       - run: bash scripts/ci-with-annotations.sh npx playwright test ${{ matrix.file }} --workers=1
         env:
