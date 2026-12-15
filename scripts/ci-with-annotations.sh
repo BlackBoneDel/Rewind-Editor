@@ -14,6 +14,8 @@ if [ "$status" -ne 0 ]; then
   excerpt=${excerpt//$'\r'/'%0D'}
   echo "::error title=Fallo de verificación::${excerpt:-Sin diagnóstico disponible}"
 else
+  diagnostic=$(grep 'WEBKIT_STORAGE_DIAGNOSTIC ' "$log_file" | tail -n 1 | cut -c1-1000 || true)
+  if [ -n "$diagnostic" ]; then echo "::notice title=Diagnóstico IndexedDB::$diagnostic"; fi
   # Preserve compact Playwright totals as a check annotation, even when the
   # runner's log-storage host is not reachable from the development sandbox.
   summary=$(tail -n 12 "$log_file" | grep -E '[0-9]+ (passed|skipped|failed)' | tr '\n' ' ' | cut -c1-1000 || true)
