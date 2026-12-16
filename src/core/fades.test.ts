@@ -6,6 +6,9 @@ const keys=(p:Project)=>p.clips[0].keyframes?.opacity;
 describe('fundidos de opacidad',()=>{
  it('crea entrada y salida lineales de un segundo sin modificar el original',()=>{const p=sample(),before=structuredClone(p),n=addOpacityFades(p,'demo-clip');expect(p).toEqual(before);expect(keys(n)).toEqual([{at:0,value:0},{at:1,value:1},{at:3,value:1},{at:4,value:0}]);expect(projectValid(n)).toBe(true);});
  it.each([[0,0],[.25,.25],[.5,.5],[1,1],[2,1],[3,1],[3.5,.5],[4,0]])('interpola en %s a %s',(time,value)=>{const c=addOpacityFades(sample(),'demo-clip').clips[0];expect(animatedValue(c,'opacity',time)).toBeCloseTo(value);});
+ it.each([.1,.25,.5,1,1.5])('permite una duración personalizada de %s segundos',seconds=>{const p=sample(),n=addOpacityFades(p,'demo-clip',seconds);expect(keys(n)).toEqual([{at:0,value:0},{at:seconds,value:1},{at:4-seconds,value:1},{at:4,value:0}]);expect(projectValid(n)).toBe(true);});
+ it.each([0,-1,Infinity,NaN])('rechaza una duración inválida: %s',seconds=>{const p=sample();expect(addOpacityFades(p,'demo-clip',seconds)).toBe(p);});
+ it('limita una duración solicitada larga a media duración del clip',()=>{expect(keys(addOpacityFades(sample(),'demo-clip',20))).toEqual([{at:0,value:0},{at:2,value:1},{at:4,value:0}]);});
  it('usa un único punto medio para clips cortos',()=>{const p=sample();p.clips[0].duration=.5;expect(keys(addOpacityFades(p,'demo-clip'))).toEqual([{at:0,value:0},{at:.25,value:1},{at:.5,value:0}]);});
  it('usa un único punto medio a dos segundos',()=>{const p=sample();p.clips[0].duration=2;expect(keys(addOpacityFades(p,'demo-clip'))).toEqual([{at:0,value:0},{at:1,value:1},{at:2,value:0}]);});
  it('respeta offset y posición en la secuencia',()=>{const p=sample(),c=p.clips[0];c.offset=2;c.start=5;const n=addOpacityFades(p,'demo-clip'),clip=n.clips[0];expect(keys(n)).toEqual([{at:2,value:0},{at:3,value:1},{at:5,value:1},{at:6,value:0}]);expect(animatedValue(clip,'opacity',5.5)).toBeCloseTo(.5);});

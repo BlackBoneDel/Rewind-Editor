@@ -50,11 +50,11 @@ export function removeKeyframe(project: Project, id: string, property: AnimatedP
   const keys = clip.keyframes![property]!.filter(key => Math.abs(key.at-at) >= EPSILON);
   return { ...project, clips: project.clips.map(c => c.id === id ? { ...c, keyframes: { ...c.keyframes, [property]: keys } } : c) };
 }
-/** Fundido lineal de un segundo o media duración, sin sustituir animaciones existentes. */
-export function addOpacityFades(project:Project,id:string):Project {
+/** Fundido lineal ajustable, limitado a media duración sin sustituir claves existentes. */
+export function addOpacityFades(project:Project,id:string,seconds=1):Project {
   const clip=project.clips.find(c=>c.id===id);
-  if(!clip || clip.kind==='audio' || project.tracks.find(t=>t.id===clip.trackId)?.locked || clip.keyframes?.opacity?.length)return project;
-  const first=clip.offset,last=clip.offset+clip.duration,fade=Math.min(1,clip.duration/2);
+  if(!clip || !Number.isFinite(seconds) || seconds<=0 || clip.kind==='audio' || project.tracks.find(t=>t.id===clip.trackId)?.locked || clip.keyframes?.opacity?.length)return project;
+  const first=clip.offset,last=clip.offset+clip.duration,fade=Math.min(seconds,clip.duration/2);
   const left=first+fade,right=clip.duration<=2?left:last-fade;
   if(!Number.isFinite(first)||!Number.isFinite(last)||!(first<left && left<=right && right<last))return project;
   const keys:Keyframe[]=[{at:first,value:0},{at:left,value:clip.opacity}];
