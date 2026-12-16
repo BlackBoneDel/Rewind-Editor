@@ -11,6 +11,10 @@ test('importa y exporta video VFR con audio más una pista WAV',async({page,brow
   page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();
   await page.locator('input[type=file]').first().setInputFiles([resolve('tests/fixtures/vfr-audio.webm'),resolve('tests/fixtures/tono.wav')]);
   await expect(page.getByRole('button',{name:'Añadir vfr-audio.webm',exact:true})).toBeVisible();
+  // La importación múltiple es secuencial; editar durante la segunda cancela esa importación por seguridad.
+  await page.getByRole('button',{name:'Audio',exact:true}).first().click();
+  await expect(page.getByRole('button',{name:'Añadir tono.wav',exact:true})).toBeVisible({timeout:20_000});
+  await page.getByRole('button',{name:'Medios',exact:true}).first().click();
   await page.getByRole('button',{name:'Añadir vfr-audio.webm',exact:true}).click();
   await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('1');
   await page.getByRole('button',{name:'Audio',exact:true}).first().click();await expect(page.getByRole('button',{name:'Añadir tono.wav',exact:true})).toBeVisible();
