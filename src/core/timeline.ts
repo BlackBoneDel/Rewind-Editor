@@ -3,6 +3,14 @@ import { clipEnd, snap, type Clip, type Project } from './project';
 const EPSILON = 1e-7;
 const editable = (p: Project, c: Clip) => !p.tracks.find(t => t.id === c.trackId)?.locked;
 const same = (a:number,b:number) => Math.abs(a-b)<EPSILON;
+/** Cambia de pista compatible sin desplazar el clip en el tiempo. */
+export function moveClipToTrack(p:Project,id:string,trackId:string):Project {
+  const clip=p.clips.find(c=>c.id===id),target=p.tracks.find(t=>t.id===trackId);
+  if(!clip || !target || target.locked || !editable(p,clip) || clip.trackId===trackId)return p;
+  const kind=clip.kind==='text'?'text':clip.kind==='audio'?'audio':'video';
+  if(target.kind!==kind)return p;
+  return {...p,clips:p.clips.map(c=>c.id===id?{...c,trackId}:c)};
+}
 /** Borde anterior o siguiente entre todas las pistas, sin repetir el borde actual. */
 export function adjacentEdit(p:Project, time:number, direction:-1|1):number {
   if(!Number.isFinite(time))return time;
