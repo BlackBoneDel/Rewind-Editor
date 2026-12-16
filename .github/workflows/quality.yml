@@ -22,6 +22,19 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npm run build
       - run: npm test
+  pages-package:
+    name: Beta web en subruta
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps chromium
+      - run: npm run build -- --base /Rewind-Editor/
+      - run: bash scripts/ci-with-annotations.sh node scripts/test-pages-build.mjs
   webkit-storage-diagnostic:
     runs-on: ubuntu-24.04
     steps:

@@ -20,6 +20,12 @@ npm run preview -- --port 4173
 
 Abre `http://localhost:4173/` en un navegador compatible y espera el aviso «Aplicación preparada para abrir sin conexión» en la biblioteca. Después puedes cerrar el servidor y volver a abrir **esa misma dirección y origen**: la interfaz, el exportador y los medios de ejemplo se sirven desde la caché local. La primera preparación requiere servir los archivos localmente; abrir `index.html` directamente con `file://` no está soportado. El navegador puede desactivar o borrar la caché; si ocurre, repite la preparación. Las actualizaciones se activan cuando se cierran las pestañas de la versión anterior. La caché de interfaz no almacena proyectos ni medios del usuario: estos siguen en IndexedDB/OPFS y están sujetos a sus límites y posibles borrados. No se requiere un servidor remoto ni se suben medios.
 
+## Publicar la beta web para otros dispositivos
+
+La vista previa de este entorno es temporal. Para publicar una dirección HTTPS permanente mediante GitHub Pages en un repositorio público, primero incorpora `.github/workflows/deploy-pages.yml` a la rama predeterminada. En **Settings → Pages → Build and deployment**, selecciona **GitHub Actions**. Después ejecuta **Actions → Publicar beta web → Run workflow** desde la rama predeterminada. La dirección exacta aparece en el resultado del despliegue. Es necesario contar con permisos suficientes para configurar Pages y ejecutar Actions; el workflow por sí solo no habilita Pages.
+
+El workflow instala dependencias, ejecuta las pruebas unitarias, compila para la subruta del repositorio y comprueba con Chromium la preparación offline, la muestra, la exportación y la reapertura antes de desplegar. La publicación hace accesibles públicamente los archivos compilados de la aplicación; los medios elegidos en el editor se procesan localmente. Las funciones offline y los códecs siguen dependiendo del navegador. El almacenamiento pertenece al origen exacto: los proyectos de una vista previa no se trasladan automáticamente a la dirección publicada.
+
 Para compilar y probar:
 
 ```sh
