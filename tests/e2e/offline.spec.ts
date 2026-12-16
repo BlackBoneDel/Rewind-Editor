@@ -1,0 +1,54 @@
+import {test,expect} from '@playwright/test';
+import {spawn,type ChildProcess} from 'node:child_process';
+import {createServer} from 'node:net';
+import {resolve} from 'node:path';
+import {existsSync,statSync,readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {ALL_FORMATS,BlobSource,Input} from 'mediabunny';
+
+async function freePort(){return new Promise<number>((resolvePort,reject)=>{const s=createServer();s.on('error',reject);s.listen(0,'127.0.0.1',()=>{const address=s.address();if(!address||typeof address==='string'){s.close();reject(Error('Sin puerto'));return;}const port=address.port;s.close(()=>resolvePort(port));});});}
+async function startPreview(port:number):Promise<ChildProcess>{
+ const child=spawn(process.execPath,[resolve('node_modules/vite/bin/vite.js'),'preview','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:['ignore','pipe','pipe']});
+ await new Promise<void>((resolveStart,reject)=>{let log='',done=false;const timer=setTimeout(()=>finish(Error(`No arrancó la vista de producción: ${log}`)),20_000);const finish=(error?:Error)=>{if(done)return;done=true;clearTimeout(timer);child.stdout?.off('data',read);child.stderr?.off('data',read);child.off('exit',exit);if(error){child.kill('SIGTERM');reject(error);}else resolveStart();};const read=(data:Buffer)=>{log+=data.toString();if(log.includes('127.0.0.1:'))finish();};const exit=()=>finish(Error(`La vista terminó: ${log}`));child.stdout?.on('data',read);child.stderr?.on('data',read);child.once('exit',exit);child.once('error',finish);});
+ return child;
+}
+async function stopPreview(child:ChildProcess){if(child.exitCode!==null||child.signalCode!==null)return;await new Promise<void>(resolveStop=>{child.once('exit',()=>resolveStop());child.kill('SIGTERM');});}
+
+test('abre, edita y conserva el video incluido sin red ni servidor después de prepararse',async({browser,browserName})=>{
+ test.setTimeout(120_000);expect(existsSync(resolve('dist/sw.js')),'Ejecuta npm run build antes de las pruebas sin conexión').toBe(true);
+ const port=await freePort(),server=await startPreview(port),context=await browser.newContext({acceptDownloads:true});
+ try{
+  await context.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));let page=await context.newPage();
+  await page.goto(`http://127.0.0.1:${port}/`);await expect(page.locator('.saved')).toContainText('Guardado');
+  await expect(page.locator('.offline-state')).toContainText('preparada para abrir sin conexión',{timeout:45_000});
+  const cached=await page.evaluate(async()=>{const names=await caches.keys();const name=names.find(n=>n.startsWith('rewind-shell-'));if(!name)throw Error('No hay caché');return (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname);});
+  expect(cached).toContain('/demo/movimiento.webm');expect(cached.some(p=>p.includes('/assets/export-'))).toBe(true);
+  await stopPreview(server);await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.preview-media')).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();
+  await page.getByRole('button',{name:'Cargar video de prueba incluido'}).click();await expect(page.getByRole('status')).toContainText('listo para usar',{timeout:25_000});
+  await page.getByRole('button',{name:'Añadir movimiento.webm',exact:true}).click();await expect(page.locator('.timeline-clip.video')).toHaveCount(1);
+  await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('1');await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();
+  await expect(page.locator('.timeline-clip.video')).toHaveCount(1);await expect(page.getByRole('button',{name:'Añadir movimiento.webm',exact:true})).toBeVisible();
+  const files=await page.evaluate(async()=>{const name=(await caches.keys()).find(n=>n.startsWith('rewind-shell-'))!;return (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname);});
+  expect(files).toEqual(cached);
+  const supports=browserName==='chromium' && await page.evaluate(async()=>{if(typeof VideoEncoder==='undefined')return false;for(const codec of ['vp09.00.10.08','vp8'])try{if((await VideoEncoder.isConfigSupported({codec,width:1280,height:720,framerate:30,bitrate:3000000})).supported)return true;}catch{}return false;});
+  if(supports){await page.getByRole('button',{name:'Exportar',exact:true}).click();const [file]=await Promise.all([page.waitForEvent('download',{timeout:90_000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);expect(file.suggestedFilename()).toBe('Proyecto-sin-titulo.webm');const path=(await file.path())!;expect(await file.failure()).toBeNull();expect(statSync(path).size).toBeGreaterThan(1000);const input=new Input({source:new BlobSource(new Blob([readFileSync(path)])),formats:ALL_FORMATS});try{expect(await input.getPrimaryVideoTrack()).not.toBeNull();expect(await input.computeDuration()).toBeLessThan(1.2);}finally{input.dispose();}}
+ }finally{await context.close();await stopPreview(server);}
+});
+
+test('reabre el proyecto guardado tras cerrar el navegador y el servidor',async({playwright,browserName})=>{
+ test.skip(browserName!=='chromium','Prueba de reinicio persistente realizada en Chromium.');test.setTimeout(120_000);
+ const port=await freePort(),server=await startPreview(port),profile=mkdtempSync(join(tmpdir(),'rewind-offline-profile-'));
+ const options={headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']};
+ let context:Awaited<ReturnType<typeof playwright.chromium.launchPersistentContext>>|undefined;
+ try{
+  context=await playwright.chromium.launchPersistentContext(profile,options);let page=context.pages()[0]??await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
+  await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.offline-state')).toContainText('preparada para abrir sin conexión',{timeout:45_000});
+  await page.getByRole('button',{name:'Cargar video de prueba incluido'}).click();await expect(page.getByRole('status')).toContainText('listo para usar',{timeout:25_000});
+  await page.getByRole('button',{name:'Añadir movimiento.webm',exact:true}).click();await expect(page.locator('.timeline-clip.video')).toHaveCount(1);await expect(page.locator('.saved')).toContainText('Guardado');
+  await context.close();context=undefined;await stopPreview(server);
+  context=await playwright.chromium.launchPersistentContext(profile,options);await context.setOffline(true);page=context.pages()[0]??await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
+  await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.timeline-clip.video')).toHaveCount(1);await expect(page.getByRole('button',{name:'Añadir movimiento.webm',exact:true})).toBeVisible();
+ }finally{if(context)await context.close();await stopPreview(server);rmSync(profile,{recursive:true,force:true});}
+});

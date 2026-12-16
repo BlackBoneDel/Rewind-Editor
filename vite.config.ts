@@ -1,3 +1,5 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-export default defineConfig({ plugins: [react()], server: { host: '0.0.0.0', allowedHosts: true, headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } } });
+import { offlinePlugin } from './scripts/offline-plugin';
+const headers={'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'};
+export default defineConfig({ plugins: [react(),offlinePlugin()], server: { host: '0.0.0.0', allowedHosts: true, headers }, preview: { host:'0.0.0.0', allowedHosts:true, headers } });

@@ -91,6 +91,8 @@ jobs:
       - name: Instalar decodificador independiente de pruebas
         if: matrix.browser == 'webkit'
         run: npm install --no-save --legacy-peer-deps @ffmpeg-installer/linux-x64@4.1.0
+      - name: Compilar la versión de producción para pruebas sin conexión
+        run: npm run build
       - name: Ejecutar pruebas de navegador
         run: bash scripts/ci-with-annotations.sh npm run test:e2e
         env:

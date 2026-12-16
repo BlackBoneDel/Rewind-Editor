@@ -11,7 +11,16 @@ npm install --legacy-peer-deps
 npm run dev
 ```
 
-Abrir la dirección indicada por Vite. Para compilar y probar:
+Abrir la dirección indicada por Vite. El modo de desarrollo requiere el servidor local en ejecución. Para preparar la versión de producción que puede volver a abrirse sin conexión:
+
+```sh
+npm run build
+npm run preview -- --port 4173
+```
+
+Abre `http://localhost:4173/` en un navegador compatible y espera el aviso «Aplicación preparada para abrir sin conexión» en la biblioteca. Después puedes cerrar el servidor y volver a abrir **esa misma dirección y origen**: la interfaz, el exportador y los medios de ejemplo se sirven desde la caché local. La primera preparación requiere servir los archivos localmente; abrir `index.html` directamente con `file://` no está soportado. El navegador puede desactivar o borrar la caché; si ocurre, repite la preparación. Las actualizaciones se activan cuando se cierran las pestañas de la versión anterior. La caché de interfaz no almacena proyectos ni medios del usuario: estos siguen en IndexedDB/OPFS y están sujetos a sus límites y posibles borrados. No se requiere un servidor remoto ni se suben medios.
+
+Para compilar y probar:
 
 ```sh
 npm run build
@@ -51,7 +60,7 @@ El servidor de desarrollo escucha en `0.0.0.0` y configura COOP/COEP. Para un de
 
 ## Qué funciona
 
-- Proyecto de demostración con una imagen incluida y texto editable. Se puede crear un proyecto vacío.
+- Proyecto de demostración con una imagen incluida y texto editable. Se puede crear un proyecto vacío. La biblioteca ofrece «Cargar video de prueba incluido»: es un patrón sintético de 3 segundos, 320×180, 15 fps, VP8/WebM y sin audio; tiene fotogramas diferentes y no requiere descargar un archivo externo. Añádelo después a una pista desde la biblioteca. Su reproducción depende del navegador.
 - Importación local de imagen, video y audio que el navegador sea capaz de abrir; biblioteca con búsqueda y relocalización.
 - Clips en pistas de video, audio y texto; agregar pistas, mover clips, seleccionar, dividir, duplicar al final de la misma pista, eliminar y cambiar inicio/duración. Los bordes se pueden recortar arrastrando o con las flechas del teclado.
 - Imán opcional para ajustar al cabezal y a bordes cercanos. El modo ripple desplaza clips posteriores **de la misma pista** al recortar el final o eliminar; rechaza ediciones ambiguas con clips superpuestos. La herramienta **Cerrar hueco anterior en esta pista** mueve el clip seleccionado y los posteriores de esa pista hasta el final más cercano anterior, conservando sus distancias. Rechaza la operación si un clip anterior se solapa con el seleccionado; no desplaza otras pistas.
@@ -75,7 +84,7 @@ El proyecto de ejemplo usa una imagen generada para esta aplicación; no es mate
 - Las pistas pueden superponerse; ripple solo afecta la misma pista y no enlaza ni desplaza otras pistas. El recorte izquierdo no ejecuta ripple. El historial se guarda en memoria de sesión.
 - La lectura inicial de metadatos de audio/vídeo al importar y la decodificación durante la exportación tienen límites de espera de 15 segundos por operación; en equipos lentos podrían rechazar un formato que sí funciona con más tiempo. El audio Vorbis se decodifica localmente por paquetes mediante WASM para evitar un bloqueo observado en WebKit automatizado. La alternativa admite mono y estéreo, limita los paquetes y cabeceras a 128 KiB y rechaza algunas discontinuidades que no puede sincronizar con seguridad. Su compatibilidad depende también del contenedor, vídeo y navegador; no se ha validado para todos los medios.
 - Cuando IndexedDB rechaza específicamente el almacenamiento de Blob y OPFS no está disponible, se intenta una representación binaria atómica con límite de 64 MiB por medio; esta alternativa requiere memoria adicional. Otros errores, como cuota, no se reintentan por esa vía.
-- El navegador puede eliminar el almacenamiento local; conserva originales y copias completas en otro lugar. La copia tiene límite de 256 MiB y calcula hashes leyendo cada archivo en memoria; no hay funcionamiento offline completo de la aplicación. Si falla la limpieza tras una restauración interrumpida pueden quedar archivos huérfanos. Las versiones anteriores y los datos archivados durante la recuperación ocupan cuota local y no sustituyen una copia externa; no se eliminan automáticamente los archivos de recuperación.
+- El navegador puede eliminar el almacenamiento local; conserva originales y copias completas en otro lugar. La copia tiene límite de 256 MiB y calcula hashes leyendo cada archivo en memoria; el arranque offline depende de haber preparado la caché de producción y de que el navegador la conserve. Si falla la limpieza tras una restauración interrumpida pueden quedar archivos huérfanos. Las versiones anteriores y los datos archivados durante la recuperación ocupan cuota local y no sustituyen una copia externa; no se eliminan automáticamente los archivos de recuperación.
 - La relocalización verifica tipo y duración necesaria, pero no demuestra que el archivo sea idéntico al original. Los proyectos locales antiguos sin huella y los JSON antiguos requieren vinculación explícita. Si queda un archivo local, se puede descargar sin verificar desde la biblioteca para inspeccionarlo y elegirlo manualmente; podría no ser el original. Las pruebas VFR y de audio son limitadas; se verificaron exportaciones sintéticas largas, pero faltan más medios y códecs y pruebas en otros motores y sistemas operativos.
 - No hay límites comerciales ni marcas de agua, pero sí restricciones reales de códecs, memoria, cuota y navegador.
 
