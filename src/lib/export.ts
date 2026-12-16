@@ -52,9 +52,10 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
           ctx.fillStyle=c.bubbleColor;ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+boxWidth-r,y);ctx.quadraticCurveTo(x+boxWidth,y,x+boxWidth,y+r);ctx.lineTo(x+boxWidth,y+boxHeight-r);ctx.quadraticCurveTo(x+boxWidth,y+boxHeight,x+boxWidth-r,y+boxHeight);ctx.lineTo(x+r,y+boxHeight);ctx.quadraticCurveTo(x,y+boxHeight,x,y+boxHeight-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();ctx.fill();
           ctx.save();ctx.beginPath();ctx.rect(x+fontSize*.35,y,Math.max(0,boxWidth-fontSize*.7),boxHeight);ctx.clip();
         }
+        if(!c.bubbleColor){ctx.save();ctx.beginPath();const textHeight=fontSize*1.15*lines.length;ctx.rect(-width*.45,-textHeight/2,width*.9,textHeight);ctx.clip();}
         ctx.fillStyle=c.color || '#ffffff';ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=8;
-        for(let i=0;i<lines.length;i++){const y=(i-(lines.length-1)/2)*fontSize*1.15;if(c.bubbleColor)ctx.fillText(lines[i],0,y);else ctx.fillText(lines[i],0,y,width*.9);}
-        if(c.bubbleColor)ctx.restore();
+        for(let i=0;i<lines.length;i++){const y=(i-(lines.length-1)/2)*fontSize*1.15;ctx.fillText(lines[i],0,y);}
+        ctx.restore();
       }
       else if(c.assetId) { if(hasAdjustments(c) && !('filter' in ctx))throw new Error('Este navegador no permite exportar los ajustes de color.'); if('filter' in ctx)ctx.filter=filterString(adjustmentsOf(c),width/project.width); const source=c.kind==='image' ? images.get(c.assetId) : (await withDeadline(()=>videoSinks.get(c.assetId!)!.getCanvas(Math.max(videoStarts.get(c.assetId!)??0,c.offset+t-c.start)),jobSignal,15000,'La decodificación de vídeo'))?.canvas; if(!source)throw new Error(`No se pudo obtener un frame de ${c.name} en ${t.toFixed(2)} s.`); const sw=source.width, sh=source.height; const scale=Math.min(width/sw,height/sh); ctx.drawImage(source,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale); }
       ctx.restore();
