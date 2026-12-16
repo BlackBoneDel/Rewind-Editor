@@ -44,7 +44,7 @@ function Preview({project,urls,time,playing,selected,canEdit,onSelect,onTextChan
           onPointerMove={e=>{const d=textDrag.current;if(!d||d.id!==clip.id||!e.currentTarget.hasPointerCapture(e.pointerId))return;const dx=e.clientX-d.startX,dy=e.clientY-d.startY;if(Math.hypot(dx,dy)>3)d.moved=true;if(d.moved)setDragPosition({id:d.id,x:d.x+dx/d.width*project.width,y:d.y+dy/d.height*project.height});}}
           onPointerUp={e=>{const d=textDrag.current;if(!d||d.id!==clip.id)return;textDrag.current=null;setDragPosition(null);if(d.moved){suppressClick.current=true;onMoveText(d.id,d.x+(e.clientX-d.startX)/d.width*d.base.width,d.y+(e.clientY-d.startY)/d.height*d.base.height,d.base,d.at);}}}
           onPointerCancel={()=>{textDrag.current=null;setDragPosition(null);suppressClick.current=false;}}
-          onClick={e=>{e.stopPropagation();setMenu(null);if(suppressClick.current){suppressClick.current=false;return;}onSelect(clip.id);if(!track.locked&&canEdit)setEditing(clip.id);}}>{clip.bubbleColor?`${clip.text||''}\u200b`:clip.text||' '}</button>;
+          onClick={e=>{e.stopPropagation();setMenu(null);if(suppressClick.current){suppressClick.current=false;return;}onSelect(clip.id);if(!track.locked&&canEdit)setEditing(clip.id);}}>{`${clip.text||''}\u200b`}</button>;
       }
       const url=urls.get(clip.assetId!);if(!url)return null;
       if(clip.kind==='image')return <img key={clip.id} className="preview-media" src={url} alt="" style={{transform:`translate(${clip.x/project.width*100}%, ${clip.y/project.height*100}%) rotate(${clip.rotation}deg) scale(${clip.scale})`,opacity:clip.opacity,clipPath:wipeClipPath(clip,time),filter:filterString(adjustmentsOf(clip),previewWidth/project.width)}}/>;
