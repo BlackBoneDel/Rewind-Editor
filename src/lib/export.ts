@@ -5,6 +5,7 @@ import { resolveClipAt } from '../core/animation';
 import { adjustmentsOf, filterString, hasAdjustments } from '../core/effects';
 import { runCooperatingJobs } from './jobs';
 import { prepareCodecSubsystem } from './codec-preflight';
+import { checkAudioCodec, chooseVideoCodec } from './codec-query';
 import { withDeadline } from './deadline';
 import { registerVorbisDecoder } from './vorbis-decoder';
 
@@ -17,7 +18,7 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
   registerVorbisDecoder();
   await prepareCodecSubsystem();
   if(signal.aborted)throw new DOMException('Cancelado','AbortError');
-  const codec = await canEncodeVideo('vp9',{width,height,frameRate:fps}) ? 'vp9' : await canEncodeVideo('vp8',{width,height,frameRate:fps}) ? 'vp8' : null;
+  const codec = await chooseVideoCodec(codec=>canEncodeVideo(codec,{width,height,frameRate:fps}),signal);
   if (!codec) throw new Error(`Este navegador no ofrece VP8 o VP9 para ${width} × ${height} a ${fps} fps. Prueba una resolución menor.`);
   const inputs:Input[]=[]; const videoSinks=new Map<string,CanvasSink>(); const videoStarts=new Map<string,number>(); const audioTracks=new Map<string, AudioBufferSink>(); const images=new Map<string,ImageBitmap>();
   try {
@@ -30,7 +31,7 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
       const audio=await input.getPrimaryAudioTrack(); if (asset.kind==='audio' && !audio) throw new Error(`No se encontró una pista de audio en ${asset.name}.`); if (audio) { if (!(await audio.canDecode())) throw new Error(`No se puede decodificar el audio de ${asset.name}.`); audioTracks.set(asset.id,new AudioBufferSink(audio)); }
     }
     const audible=project.clips.filter(c=>c.assetId && audioTracks.has(c.assetId) && !project.tracks.find(t=>t.id===c.trackId)?.muted && c.volume>0);
-    if (audible.length && !(await canEncodeAudio('opus',{numberOfChannels:2,sampleRate:48000}))) throw new Error('Este navegador no puede codificar el audio Opus necesario para esta exportación.');
+    if (audible.length && !(await checkAudioCodec(()=>canEncodeAudio('opus',{numberOfChannels:2,sampleRate:48000}),signal))) throw new Error('Este navegador no puede codificar el audio Opus necesario para esta exportación.');
     const canvas=document.createElement('canvas'); canvas.width=width; canvas.height=height; const ctx=canvas.getContext('2d'); if(!ctx) throw new Error('No se pudo crear el lienzo de exportación.');
     const target=fileStream ? new StreamTarget(new WritableStream({write: chunk=>fileStream.write({type:'write',position:chunk.position,data:chunk.data}),close:()=>fileStream.close(),abort:reason=>fileStream.abort(reason)})) : new BufferTarget(); const output=new Output({format:new WebMOutputFormat(),target}); const videoSource=new CanvasSource(canvas,{codec,quality:QUALITY_HIGH}); output.addVideoTrack(videoSource,{frameRate:fps}); const audioSource=audible.length ? new AudioBufferSource({codec:'opus',quality:QUALITY_HIGH}) : null; if(audioSource) output.addAudioTrack(audioSource); await output.start();
     const trackOrder=[...project.tracks].reverse();
