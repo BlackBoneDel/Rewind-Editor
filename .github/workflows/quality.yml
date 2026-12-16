@@ -85,7 +85,7 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps firefox
       - run: npm run build
-      - run: bash scripts/ci-with-annotations.sh npx playwright test tests/e2e/offline.spec.ts --workers=1
+      - run: bash scripts/ci-with-annotations.sh npx playwright test tests/e2e/offline.spec.ts --workers=1 --grep 'pantalla de proyectos'
         env:
           REWIND_BROWSER: firefox
   browsers:

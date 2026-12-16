@@ -69,8 +69,12 @@ test('la pantalla de proyectos crea y reabre el video incluido sin servidor',asy
   try{await expect(page.locator('.home-offline')).toContainText('preparada para abrir sin conexión',{timeout:45_000});}
   catch(error){
    const diagnostic=await page.evaluate(async()=>{
-    const registrations=await navigator.serviceWorker.getRegistrations();
-    return {secure:window.isSecureContext,log:(window as unknown as {offlineRegisterLog:string[]}).offlineRegisterLog,controller:navigator.serviceWorker.controller?.state,registrations:registrations.map(r=>({scope:r.scope,active:r.active?.state,installing:r.installing?.state,waiting:r.waiting?.state,script:r.active?.scriptURL??r.installing?.scriptURL??r.waiting?.scriptURL})),caches:await caches.keys(),video:document.querySelector('video')?.networkState};
+    const registrations=await navigator.serviceWorker.getRegistrations(),cache=await caches.open('rewind-diagnostic');
+    let errors:string[]=[];try{
+     const source=await (await fetch('/sw.js',{cache:'no-store'})).text(),match=source.match(/const FILES = (\[.*\]);/);
+     if(!match)errors.push('sin listado');else for(const path of JSON.parse(match[1]) as string[]){try{await cache.add(new URL(path,location.origin).href);}catch(error){errors.push(`${path}:${String(error)}`);}}
+    }catch(error){errors.push(String(error));}finally{await caches.delete('rewind-diagnostic');}
+    return {secure:window.isSecureContext,online:navigator.onLine,log:(window as unknown as {offlineRegisterLog:string[]}).offlineRegisterLog,controller:navigator.serviceWorker.controller?.state,registrations:registrations.map(r=>({scope:r.scope,active:r.active?.state,installing:r.installing?.state,waiting:r.waiting?.state,script:r.active?.scriptURL??r.installing?.scriptURL??r.waiting?.scriptURL})),caches:await caches.keys(),video:document.querySelector('video')?.networkState,errors};
    });
    throw new Error(`Diagnóstico de preparación offline: ${JSON.stringify(diagnostic)}; ${String(error)}`);
   }
