@@ -61,7 +61,14 @@ test('la pantalla de proyectos crea y reabre el video incluido sin servidor',asy
  test.setTimeout(120_000);const port=await freePort(),server=await startPreview(port),context=await browser.newContext();
  try{
   let page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
-  await expect(page.locator('.home-offline')).toContainText('preparada para abrir sin conexión',{timeout:45_000});
+  try{await expect(page.locator('.home-offline')).toContainText('preparada para abrir sin conexión',{timeout:45_000});}
+  catch(error){
+   const diagnostic=await page.evaluate(async()=>{
+    const registrations=await navigator.serviceWorker.getRegistrations();
+    return {secure:window.isSecureContext,controller:navigator.serviceWorker.controller?.state,registrations:registrations.map(r=>({scope:r.scope,active:r.active?.state,installing:r.installing?.state,waiting:r.waiting?.state,script:r.active?.scriptURL??r.installing?.scriptURL??r.waiting?.scriptURL})),caches:await caches.keys(),video:document.querySelector('video')?.networkState};
+   });
+   throw new Error(`Diagnóstico de preparación offline: ${JSON.stringify(diagnostic)}; ${String(error)}`);
+  }
   await page.getByRole('button',{name:'Probar con el video incluido'}).click();await page.waitForURL(/\?project=/);await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.timeline-clip.video')).toHaveCount(1);
   await page.getByRole('button',{name:'Volver a proyectos'}).click();await expect(page.getByRole('link',{name:'Abrir proyecto Proyecto de prueba'})).toBeVisible();
   await stopPreview(server);if(browserName!=='webkit')await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
