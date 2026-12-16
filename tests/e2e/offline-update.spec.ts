@@ -25,7 +25,7 @@ test('una actualización incompleta conserva la versión anterior y espera con p
  test.skip(browserName!=='chromium','La actualización transaccional se comprueba en Chromium.');test.setTimeout(120_000);
  const server=await startVersionedServer(),context=await browser.newContext();
  try{
-  const page=await context.newPage();await page.goto(server.url);await expect(page.locator('.offline-state')).toContainText('preparada para abrir sin conexión',{timeout:45_000});await page.reload();
+  const page=await context.newPage();await page.goto(`${server.url}?project=legacy`);await expect(page.locator('.offline-state')).toContainText('preparada para abrir sin conexión',{timeout:45_000});await page.reload();
   await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
   const cacheNames=()=>page.evaluate(async()=>(await caches.keys()).filter(n=>n.startsWith('rewind-shell-')).sort());
   const old=await cacheNames();expect(old).toHaveLength(1);
@@ -40,7 +40,7 @@ test('una actualización incompleta conserva la versión anterior y espera con p
   expect(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
   await expect(page.locator('.preview-media')).toBeVisible();
   // Tras cerrar la última pestaña controlada puede activarse la nueva versión.
-  await page.close();const reopened=await context.newPage();await reopened.goto(server.url);
+  await page.close();const reopened=await context.newPage();await reopened.goto(`${server.url}?project=legacy`);
   await expect.poll(async()=>reopened.evaluate(async()=>({waiting:!!(await navigator.serviceWorker.getRegistration())?.waiting,caches:(await caches.keys()).filter(n=>n.startsWith('rewind-shell-')).length})),{timeout:20_000}).toEqual({waiting:false,caches:1});
   expect((await reopened.evaluate(async()=>await caches.keys())).filter(n=>n.startsWith('rewind-shell-'))).not.toContain(old[0]);
   await expect(reopened.locator('.preview-media')).toBeVisible();

@@ -8,12 +8,12 @@ test('compara vista nativa y exportación de vídeo con primer timestamp positiv
  const src=await readFile(resolve('tests/fixtures/positive-offset.webm'));const input=new Input({source:new BlobSource(new Blob([src])),formats:ALL_FORMATS});
  try{const track=await input.getPrimaryVideoTrack();expect(track).not.toBeNull();expect(await track!.getFirstTimestamp()).toBeGreaterThan(.9);}finally{input.dispose();}
  test.setTimeout(120_000);await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
- await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+ await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
  const supported=await page.evaluate(async()=>{
   if(!document.createElement('video').canPlayType('video/webm; codecs="vp8, opus"')||typeof VideoEncoder==='undefined'||typeof AudioEncoder==='undefined')return false;
   try{const audio=await AudioEncoder.isConfigSupported({codec:'opus',numberOfChannels:2,sampleRate:48000,bitrate:128000});let video=false;for(const codec of ['vp09.00.10.08','vp8'])try{if((await VideoEncoder.isConfigSupported({codec,width:1280,height:720,framerate:30,bitrate:3000000})).supported)video=true;}catch{/* probar el otro códec */}return !!audio.supported&&video;}catch{return false;}
  });test.skip(!supported,'El navegador no ofrece las capacidades VP8/VP9 y Opus necesarias.');
- page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();
+ page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();
  await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/positive-offset.webm'));await page.getByRole('button',{name:'Añadir positive-offset.webm',exact:true}).click();
  await expect(page.locator('.preview-media')).toBeVisible();
  const nativeSrc=await page.locator('.preview-media').getAttribute('src');expect(nativeSrc).toBeTruthy();

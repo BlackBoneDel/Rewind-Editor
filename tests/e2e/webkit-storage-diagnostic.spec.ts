@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 test('diagnóstico de Blob y File en IndexedDB de WebKit', async ({page, browserName}) => {
   test.skip(browserName !== 'webkit', 'Diagnóstico específico de WebKit.');
-  await page.goto('/');
+  await page.goto('/?project=legacy');
   // Se usa un input independiente para que la importación del editor no lo consuma.
   await page.evaluate(() => { const input=document.createElement('input'); input.type='file'; input.id='diagnostic'; document.body.append(input); });
   await page.locator('#diagnostic').setInputFiles(resolve('public/demo/coast.jpg'));

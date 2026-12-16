@@ -11,7 +11,7 @@ for (const scenario of [
 ]) test(`conserva tono y hueco Vorbis al exportar: ${scenario.name}`, async ({page,browserName}) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto('/'); await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy'); await expect(page.locator('.saved')).toContainText('Guardado');
   const supported = await page.evaluate(async () => {
     if (!document.createElement('video').canPlayType('video/webm; codecs="vp9,vorbis"') || typeof AudioEncoder === 'undefined' || typeof VideoEncoder === 'undefined') return false;
     try {
@@ -51,12 +51,12 @@ for (const scenario of [
 
 test('mantiene separados los canales estéreo Vorbis',async({page,browserName})=>{
   test.setTimeout(120_000);await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const supported=await page.evaluate(async()=>{
     if(!document.createElement('video').canPlayType('video/webm; codecs="vp9,vorbis"')||typeof AudioEncoder==='undefined'||typeof VideoEncoder==='undefined')return false;
     try{const audio=await AudioEncoder.isConfigSupported({codec:'opus',numberOfChannels:2,sampleRate:48000,bitrate:128000});let video=false;for(const codec of ['vp09.00.10.08','vp8'])try{if((await VideoEncoder.isConfigSupported({codec,width:1280,height:720,framerate:30,bitrate:3000000})).supported)video=true;}catch{/* siguiente */}return !!audio.supported&&video;}catch{return false;}
   });test.skip(!supported,'El navegador no anuncia los códecs requeridos.');
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();
   await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/vorbis-stereo.webm'));
   await page.getByRole('button',{name:'Añadir vorbis-stereo.webm',exact:true}).click();
   await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('1');

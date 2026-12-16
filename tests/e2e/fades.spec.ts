@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 async function configure(page:import('@playwright/test').Page){
- await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+ await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
  await page.locator('.timeline-clip.text').click();await page.getByRole('button',{name:'Eliminar clip'}).click();
  await page.locator('.timeline-clip.image').click();await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('4');
  await page.getByRole('button',{name:'Fundido de entrada y salida'}).click();

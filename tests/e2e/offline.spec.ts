@@ -21,14 +21,14 @@ test('abre, edita y conserva el video incluido sin red ni servidor después de p
  const external:string[]=[];context.on('request',request=>{const url=new URL(request.url());if((url.protocol==='https:'||url.protocol==='http:') && url.origin!==`http://127.0.0.1:${port}`)external.push(url.origin);});
  try{
   await context.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));let page=await context.newPage();
-  await page.goto(`http://127.0.0.1:${port}/`);await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto(`http://127.0.0.1:${port}/?project=legacy`);await expect(page.locator('.saved')).toContainText('Guardado');
   await expect(page.locator('.offline-state')).toContainText('preparada para abrir sin conexión',{timeout:45_000});
   const cached=await page.evaluate(async()=>{const names=await caches.keys();const name=names.find(n=>n.startsWith('rewind-shell-'));if(!name)throw Error('No hay caché');return (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname);});
   expect(cached).toContain('/demo/movimiento.webm');expect(cached.some(p=>p.includes('/assets/export-'))).toBe(true);
   // El servidor se detiene realmente en todos los motores. En WebKit no se fuerza además
   // setOffline: esa simulación puede bloquear la navegación antes de activar el worker.
-  await stopPreview(server);if(browserName!=='webkit')await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.preview-media')).toBeVisible();
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();
+  await stopPreview(server);if(browserName!=='webkit')await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/?project=legacy`);await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.preview-media')).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();
   await page.getByRole('button',{name:'Cargar video de prueba incluido'}).click();await expect(page.getByRole('status')).toContainText('listo para usar',{timeout:25_000});
   await page.getByRole('button',{name:'Añadir movimiento.webm',exact:true}).click();await expect(page.locator('.timeline-clip.video')).toHaveCount(1);
   await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('1');await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();
@@ -47,12 +47,25 @@ test('reabre el proyecto guardado tras cerrar el navegador y el servidor',async(
  const options={headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']};
  let context:Awaited<ReturnType<typeof playwright.chromium.launchPersistentContext>>|undefined;
  try{
-  context=await playwright.chromium.launchPersistentContext(profile,options);let page=context.pages()[0]??await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
+  context=await playwright.chromium.launchPersistentContext(profile,options);let page=context.pages()[0]??await context.newPage();await page.goto(`http://127.0.0.1:${port}/?project=legacy`);
   await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.offline-state')).toContainText('preparada para abrir sin conexión',{timeout:45_000});
   await page.getByRole('button',{name:'Cargar video de prueba incluido'}).click();await expect(page.getByRole('status')).toContainText('listo para usar',{timeout:25_000});
   await page.getByRole('button',{name:'Añadir movimiento.webm',exact:true}).click();await expect(page.locator('.timeline-clip.video')).toHaveCount(1);await expect(page.locator('.saved')).toContainText('Guardado');
   await context.close();context=undefined;await stopPreview(server);
-  context=await playwright.chromium.launchPersistentContext(profile,options);await context.setOffline(true);page=context.pages()[0]??await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
+  context=await playwright.chromium.launchPersistentContext(profile,options);await context.setOffline(true);page=context.pages()[0]??await context.newPage();await page.goto(`http://127.0.0.1:${port}/?project=legacy`);
   await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.timeline-clip.video')).toHaveCount(1);await expect(page.getByRole('button',{name:'Añadir movimiento.webm',exact:true})).toBeVisible();
  }finally{if(context)await context.close();await stopPreview(server);rmSync(profile,{recursive:true,force:true});}
+});
+
+test('la pantalla de proyectos crea y reabre el video incluido sin servidor',async({browser,browserName})=>{
+ test.setTimeout(120_000);const port=await freePort(),server=await startPreview(port),context=await browser.newContext();
+ try{
+  let page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
+  await expect(page.locator('.home-offline')).toContainText('preparada para abrir sin conexión',{timeout:45_000});
+  await page.getByRole('button',{name:'Probar con el video incluido'}).click();await page.waitForURL(/\?project=/);await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.timeline-clip.video')).toHaveCount(1);
+  await page.getByRole('button',{name:'Volver a proyectos'}).click();await expect(page.getByRole('link',{name:'Abrir proyecto Proyecto de prueba'})).toBeVisible();
+  await stopPreview(server);if(browserName!=='webkit')await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
+  await expect(page.getByRole('link',{name:'Abrir proyecto Proyecto de prueba'})).toBeVisible();await page.getByRole('link',{name:'Abrir proyecto Proyecto de prueba'}).click();
+  await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.timeline-clip.video')).toHaveCount(1);await expect(page.locator('video.preview-media')).toBeVisible();
+ }finally{await context.close();await stopPreview(server);}
 });

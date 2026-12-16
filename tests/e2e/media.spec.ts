@@ -7,8 +7,8 @@ import {decodeIndependentAudio,tone} from './helpers/independent-audio';
 test('importa y exporta video VFR con audio más una pista WAV',async({page,browserName})=>{
   test.setTimeout(120_000);
   await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();
   await page.locator('input[type=file]').first().setInputFiles([resolve('tests/fixtures/vfr-audio.webm'),resolve('tests/fixtures/tono.wav')]);
   await expect(page.getByRole('button',{name:'Añadir vfr-audio.webm',exact:true})).toBeVisible();
   // La importación múltiple es secuencial; editar durante la segunda cancela esa importación por seguridad.

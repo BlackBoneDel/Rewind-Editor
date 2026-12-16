@@ -10,7 +10,7 @@ test('recupera un medio tras recargar cuando IndexedDB rechaza Blob', async ({pa
       return add.call(this,value,key);
     };
   });
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toBeVisible();
   await expect(page.getByRole('status')).toContainText('está listo para usar');

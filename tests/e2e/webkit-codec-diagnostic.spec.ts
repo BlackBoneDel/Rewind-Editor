@@ -2,7 +2,7 @@ import {test} from '@playwright/test';
 
 for(const variant of ['vp9','vp8','opus-then-vp9'] as const) test(`diagnóstico de consulta de códec: ${variant}`,async({page,browserName})=>{
   test.skip(browserName!=='webkit','Diagnóstico de WebKit.');
-  await page.goto('/');
+  await page.goto('/?project=legacy');
   const result=await page.evaluate(async variant=>{
     if(typeof VideoEncoder==='undefined')return 'sin VideoEncoder';
     if(variant==='opus-then-vp9' && typeof AudioEncoder!=='undefined')await AudioEncoder.isConfigSupported({codec:'opus',numberOfChannels:2,sampleRate:48000,bitrate:128000});

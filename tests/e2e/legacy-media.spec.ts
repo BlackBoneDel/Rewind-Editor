@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 
 for(const fallback of [false,true]) test(`proyecto local antiguo exige vinculación y permite recuperar bytes (${fallback?'IndexedDB':'OPFS'})`,async({page})=>{
   if(fallback)await page.addInitScript(()=>Object.defineProperty(StorageManager.prototype,'getDirectory',{value:undefined,configurable:true}));
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await page.getByRole('button',{name:'Añadir coast.jpg',exact:true}).click();await expect(page.locator('.timeline-clip.image')).toHaveCount(2);await expect(page.locator('.saved')).toContainText('Guardado');
   await page.evaluate(()=>new Promise<void>((ok,fail)=>{const r=indexedDB.open('rewind-editor',1);r.onsuccess=()=>{const db=r.result,tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects'),req=store.get('current');req.onsuccess=()=>{const p=req.result;delete p.assets.find((a:{name:string})=>a.name==='coast.jpg').sha256;store.put(p,'current');};tx.oncomplete=()=>{db.close();ok();};tx.onabort=()=>fail(tx.error);};r.onerror=()=>fail(r.error);}));

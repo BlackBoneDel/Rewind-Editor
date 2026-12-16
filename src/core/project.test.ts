@@ -166,3 +166,14 @@ describe('referencias indexadas del proyecto',()=>{
     expect(projectValid(p)).toBe(true);p.clips[count-1].assetId='ausente';expect(projectValid(p)).toBe(false);
   });
 });
+
+describe('proyectos con matrices de keyframes dañadas',()=>{
+  it.each(['x','y','scale','rotation','opacity'] as const)('rechaza huecos en claves de %s',prop=>{
+    const p=demoProject();const sparse=new Array(2);sparse[1]={at:1,value:1};p.clips[0].keyframes={[prop]:sparse};expect(projectValid(p)).toBe(false);
+  });
+  it.each(['x','y','scale','rotation','opacity'] as const)('rechaza un hueco final en claves de %s',prop=>{
+    const p=demoProject();const sparse=new Array(2);sparse[0]={at:0,value:1};p.clips[0].keyframes={[prop]:sparse};expect(projectValid(p)).toBe(false);
+  });
+  it('rechaza una matriz con un solo hueco',()=>{const p=demoProject();p.clips[0].keyframes={opacity:new Array(1)};expect(projectValid(p)).toBe(false);});
+  it('sigue admitiendo una matriz vacía',()=>{const p=demoProject();p.clips[0].keyframes={opacity:[]};expect(projectValid(p)).toBe(true);});
+});

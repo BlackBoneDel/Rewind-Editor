@@ -12,7 +12,7 @@ for(const scenario of [
   test(`mantiene destello y tono sincronizados al exportar: ${scenario.name}`,async({page,browserName})=>{
     test.setTimeout(120_000);
     await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-    await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+    await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
     const supports=await page.evaluate(async()=>{
       if(typeof VideoEncoder==='undefined'||typeof AudioEncoder==='undefined')return false;
       const audio=await AudioEncoder.isConfigSupported({codec:'opus',numberOfChannels:2,sampleRate:48000,bitrate:128000});

@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 
 test('diagnostica la decodificación VP9/Vorbis',async({page,browserName})=>{
   test.skip(browserName!=='webkit','Diagnóstico de WebKit.');test.setTimeout(90_000);
-  await page.goto('/');
+  await page.goto('/?project=legacy');
   const bytes=await readFile(resolve('tests/fixtures/vp9-vorbis.webm'));
   const data=await page.evaluate(async base64=>{
     const libPath='/node_modules/.vite/deps/mediabunny.js';

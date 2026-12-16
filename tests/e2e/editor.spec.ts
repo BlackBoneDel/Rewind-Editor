@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 async function openEditor(page:Page) {
-  await page.goto('/');
+  await page.goto('/?project=legacy');
   await expect(page.locator('.preview-media')).toBeVisible();
   await expect(page.locator('.saved')).toContainText('Guardado');
 }
@@ -114,7 +114,7 @@ test('exporta el filtro monocromo en los píxeles del WebM',async ({page})=>{
 });
 
 test('duplica un clip al final de su pista y permite deshacer y rehacer',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('.timeline-clip.image').click();
   await page.getByRole('button',{name:'Duplicar clip al final de la pista'}).click();
   await expect(page.locator('.timeline-clip.image')).toHaveCount(2);

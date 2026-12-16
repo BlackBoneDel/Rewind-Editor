@@ -9,7 +9,7 @@ test('compara el audio exportado de WebKit con un decodificador independiente',a
   const ffmpegPath=resolve('node_modules/@ffmpeg-installer/linux-x64/ffmpeg');
   test.skip(!existsSync(ffmpegPath),'FFmpeg independiente no instalado para este trabajo.');test.setTimeout(120_000);
   await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const supported=await page.evaluate(async()=>typeof VideoEncoder!=='undefined' && typeof AudioEncoder!=='undefined' && (await AudioEncoder.isConfigSupported({codec:'opus',numberOfChannels:2,sampleRate:48000,bitrate:128000})).supported);
   test.skip(!supported,'No se anuncia Opus.');
   await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/sync-flash.webm'));

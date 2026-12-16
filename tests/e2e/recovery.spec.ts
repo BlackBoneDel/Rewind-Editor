@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 
 test('copia autocontenida restaura proyecto y medios tras recargar',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Añadir coast.jpg',exact:true}).click();await expect(page.locator('.timeline-clip.image')).toHaveCount(2);
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar copia completa'}).click()]);
   expect(download.suggestedFilename()).toMatch(/\.rewindpack$/);const path=await download.path();expect(path).toBeTruthy();
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();await expect(page.locator('.timeline-clip')).toHaveCount(0);
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();await expect(page.locator('.timeline-clip')).toHaveCount(0);
   await page.locator('input[accept^=".rewindpack"]').setInputFiles(path!);
   await expect(page.getByRole('status')).toContainText('Copia restaurada');await expect(page.locator('.timeline-clip.image')).toHaveCount(2);
   await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();
@@ -17,7 +17,7 @@ test('copia autocontenida restaura proyecto y medios tras recargar',async({page}
 });
 
 test('rechaza copias dañadas sin reemplazar el proyecto',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const name=page.getByRole('textbox',{name:'Nombre del proyecto'});await name.fill('Proyecto conservado');
   const wouldWarn=await page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented;});expect(wouldWarn).toBe(true);
   await expect(page.locator('.saved')).toContainText('Guardado');
@@ -27,28 +27,28 @@ test('rechaza copias dañadas sin reemplazar el proyecto',async({page})=>{
 });
 
 test('una segunda pestaña no sobrescribe el proyecto y puede adquirir el bloqueo',async({page,context})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.getByRole('textbox',{name:'Nombre del proyecto'}).fill('Primera pestaña');await expect(page.locator('.saved')).toContainText('Guardado');
-  const other=await context.newPage();await other.goto('/');await expect(other.getByRole('dialog',{name:'Protección del proyecto'})).toContainText('otra pestaña');
+  const other=await context.newPage();await other.goto('/?project=legacy');await expect(other.getByRole('dialog',{name:'Protección del proyecto'})).toContainText('otra pestaña');
   await page.close();await other.getByRole('button',{name:'Recargar'}).click();await expect(other.getByRole('dialog',{name:'Protección del proyecto'})).toBeHidden();
   await expect(other.getByRole('textbox',{name:'Nombre del proyecto'})).toHaveValue('Primera pestaña');
 });
 
 test('advierte cuando falla la cuota al importar un medio',async({page})=>{
-  await page.goto('/');test.skip(!(await page.evaluate(()=>typeof FileSystemFileHandle!=='undefined' && 'createWritable' in FileSystemFileHandle.prototype)),'No hay escritura OPFS en este navegador.');
+  await page.goto('/?project=legacy');test.skip(!(await page.evaluate(()=>typeof FileSystemFileHandle!=='undefined' && 'createWritable' in FileSystemFileHandle.prototype)),'No hay escritura OPFS en este navegador.');
   await page.addInitScript(()=>{if(typeof FileSystemFileHandle!=='undefined')Object.defineProperty(FileSystemFileHandle.prototype,'createWritable',{value:()=>Promise.reject(new DOMException('quota','QuotaExceededError')),configurable:true});});
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await expect(page.getByRole('status')).toContainText('No hay espacio suficiente');await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toHaveCount(0);
 });
 
 test('sin Web Locks advierte que no se coordinan las pestañas',async({page})=>{
   await page.addInitScript(()=>{Object.defineProperty(navigator,'locks',{value:undefined,configurable:true});});
-  await page.goto('/');await expect(page.getByRole('status')).toContainText('una sola pestaña');await expect(page.locator('.preview-media')).toBeVisible();
+  await page.goto('/?project=legacy');await expect(page.getByRole('status')).toContainText('una sola pestaña');await expect(page.locator('.preview-media')).toBeVisible();
 });
 
 test('no sobrescribe un proyecto almacenado inválido',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.evaluate(()=>new Promise<void>((resolve,reject)=>{const r=indexedDB.open('rewind-editor',1);r.onsuccess=()=>{const db=r.result;const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put({version:999,name:'proyecto dañado'},'current');tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>reject(tx.error);};r.onerror=()=>reject(r.error);}));
   await page.reload();await expect(page.getByRole('alert')).toContainText('no se sobrescribirá');
   await page.waitForTimeout(800);
@@ -57,17 +57,17 @@ test('no sobrescribe un proyecto almacenado inválido',async({page})=>{
 });
 
 test('un fallo de cuota al restaurar no reemplaza el proyecto actual',async({page})=>{
-  await page.goto('/');test.skip(!(await page.evaluate(()=>typeof FileSystemFileHandle!=='undefined' && 'createWritable' in FileSystemFileHandle.prototype)),'No hay escritura OPFS en este navegador.');
+  await page.goto('/?project=legacy');test.skip(!(await page.evaluate(()=>typeof FileSystemFileHandle!=='undefined' && 'createWritable' in FileSystemFileHandle.prototype)),'No hay escritura OPFS en este navegador.');
   await page.addInitScript(()=>{if(typeof FileSystemFileHandle==='undefined')return;const original=FileSystemFileHandle.prototype.createWritable;FileSystemFileHandle.prototype.createWritable=function(...args){if((window as unknown as {failRestore:boolean}).failRestore)return Promise.reject(new DOMException('quota','QuotaExceededError'));return original.apply(this,args);};});
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar copia completa'}).click()]);const path=(await download.path())!;
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();await expect(page.locator('.timeline-clip')).toHaveCount(0);
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();await expect(page.locator('.timeline-clip')).toHaveCount(0);
   await page.evaluate(()=>{(window as unknown as {failRestore:boolean}).failRestore=true;});await page.locator('input[accept^=".rewindpack"]').setInputFiles(path);
   await expect(page.getByRole('status')).toContainText('No hay espacio suficiente');await expect(page.locator('.timeline-clip')).toHaveCount(0);
 });
 
 test('no vincula un audio demasiado corto para los clips del proyecto',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const [json]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar proyecto JSON'}).click()]);
   const stream=await json.createReadStream();const chunks:Buffer[]=[];for await(const c of stream)chunks.push(Buffer.from(c));const project=JSON.parse(Buffer.concat(chunks).toString());
   project.assets.push({id:'missing-audio',name:'missing.wav',kind:'audio',duration:5,mime:'audio/wav',size:1});
@@ -87,7 +87,7 @@ test('no vincula un audio demasiado corto para los clips del proyecto',async({pa
 
 
 test('no añade un archivo si el proyecto cambia durante una importación asíncrona',async({page})=>{
-  await page.goto('/');test.skip(!(await page.evaluate(()=>typeof FileSystemFileHandle!=='undefined' && 'createWritable' in FileSystemFileHandle.prototype)),'No hay escritura OPFS en este navegador.');
+  await page.goto('/?project=legacy');test.skip(!(await page.evaluate(()=>typeof FileSystemFileHandle!=='undefined' && 'createWritable' in FileSystemFileHandle.prototype)),'No hay escritura OPFS en este navegador.');
   await page.addInitScript(()=>{
     const original=FileSystemFileHandle.prototype.createWritable;
     FileSystemFileHandle.prototype.createWritable=async function(...args){
@@ -96,7 +96,7 @@ test('no añade un archivo si el proyecto cambia durante una importación asínc
       return original.apply(this,args);
     };
   });
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.evaluate(()=>{(window as unknown as {holdWrites:boolean}).holdWrites=true;});
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await page.waitForFunction(()=>(window as unknown as {writeStarted:boolean}).writeStarted===true);
@@ -116,7 +116,7 @@ test('no aplica una vinculación si el proyecto cambia mientras se inspecciona e
       return original(...args);
     } as typeof createImageBitmap;
   });
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const [json]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar proyecto JSON'}).click()]);
   const stream=await json.createReadStream();const chunks:Buffer[]=[];for await(const c of stream)chunks.push(Buffer.from(c));const project=JSON.parse(Buffer.concat(chunks).toString());
   project.assets[0].id='missing-image';project.assets[0].demo=false;project.clips[0].assetId='missing-image';
@@ -131,7 +131,7 @@ test('no aplica una vinculación si el proyecto cambia mientras se inspecciona e
 });
 
 test('recupera la versión anterior tras corrupción, conserva el objeto dañado y sobrevive a la recarga',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toBeVisible();await expect(page.locator('.saved')).toContainText('Guardado');
   const name=page.getByRole('textbox',{name:'Nombre del proyecto'});
@@ -150,7 +150,7 @@ test('recupera la versión anterior tras corrupción, conserva el objeto dañado
 });
 
 test('no restaura una copia cuando el proyecto almacenado está protegido',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar copia completa'}).click()]);
   await page.evaluate(()=>new Promise<void>((resolve,reject)=>{const r=indexedDB.open('rewind-editor',1);r.onsuccess=()=>{const db=r.result,tx=db.transaction('projects','readwrite');tx.objectStore('projects').put({version:999},'current');tx.oncomplete=()=>{db.close();resolve();};tx.onabort=()=>reject(tx.error);};r.onerror=()=>reject(r.error);}));
   await page.reload();await expect(page.getByRole('alert')).toContainText('no se sobrescribirá');
@@ -160,7 +160,7 @@ test('no restaura una copia cuando el proyecto almacenado está protegido',async
 
 for(const corruption of ['huella contradictoria','recurso desvinculado'] as const){
  test(`rechaza ${corruption} en la copia sin escribir medios ni reemplazar el proyecto`,async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toBeVisible();
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar copia completa'}).click()]);

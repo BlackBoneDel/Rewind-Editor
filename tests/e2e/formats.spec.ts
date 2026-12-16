@@ -32,10 +32,10 @@ for(const f of [
   {file:'vp9-vorbis.webm',mime:'video/webm; codecs="vp9,vorbis"'},
 ]) test(`importa ${f.file} y exporta imagen y audio`,async({page,browserName})=>{
   test.setTimeout(120_000);await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const inputSupported=await page.evaluate(mime=>!!document.createElement('video').canPlayType(mime),f.mime);
   test.skip(!inputSupported||!(await supportsOutput(page)),'El navegador no anuncia los códecs necesarios.');
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();
   await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures',f.file));
   await expect(page.getByRole('button',{name:`Añadir ${f.file}`,exact:true})).toBeVisible();
   await page.getByRole('button',{name:`Añadir ${f.file}`,exact:true}).click();await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('1');
@@ -44,7 +44,7 @@ for(const f of [
 
 test('importa MP3 a 44,1 kHz y conserva el tono tras exportar',async({page,browserName})=>{
   test.setTimeout(120_000);await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const source=await page.evaluate(()=>!!document.createElement('audio').canPlayType('audio/mpeg'));test.skip(!source||!(await supportsOutput(page)),'El navegador no anuncia los códecs necesarios.');
   await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/tono-44100.mp3'));
   await page.getByRole('button',{name:'Audio',exact:true}).first().click();await expect(page.getByRole('button',{name:'Añadir tono-44100.mp3',exact:true})).toBeVisible();

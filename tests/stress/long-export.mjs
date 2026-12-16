@@ -11,7 +11,7 @@ const browser=await chromium.launch(launch);const context=await browser.newConte
 try{
   const page=await context.newPage();page.setDefaultTimeout(15_000);
   await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto(process.env.REWIND_URL??'http://127.0.0.1:5174');await page.locator('.saved').getByText('Guardado localmente').waitFor();
+  await page.goto(process.env.REWIND_URL??'http://127.0.0.1:5174/?project=legacy');await page.locator('.saved').getByText('Guardado localmente').waitFor();
   const [json]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar proyecto JSON'}).click()]);
   const project=JSON.parse(await readFile(await json.path(),'utf8'));project.fps=fps;project.clips=project.clips.filter(c=>c.kind==='image');project.clips[0].duration=durationSeconds;
   await page.locator('input[accept^=".json"]').setInputFiles({name:'stress.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});

@@ -24,7 +24,7 @@ test('recupera la importación si el navegador no entrega metadatos ni error', a
       return original(handler, delay, ...args);
     }) as typeof window.setTimeout;
   });
-  await page.goto('/');
+  await page.goto('/?project=legacy');
   await expect(page.locator('.saved')).toContainText('Guardado');
   const input = page.locator('input[type=file]').first();
   await input.setInputFiles({ name: 'atascado.webm', mimeType: 'video/webm', buffer: Buffer.from('no metadata') });

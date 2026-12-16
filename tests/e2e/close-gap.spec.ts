@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function setup(page:import('@playwright/test').Page){
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('.timeline-clip.image').click();
   await page.getByRole('button',{name:'Duplicar clip al final de la pista'}).click();
   await expect(page.locator('.timeline-clip.image')).toHaveCount(2);

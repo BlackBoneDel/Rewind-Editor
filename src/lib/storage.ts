@@ -3,6 +3,13 @@ import { projectValid, type Project } from '../core/project';
 const DB = 'rewind-editor';
 const CURRENT = 'current';
 const PREVIOUS = 'previous';
+const LEGACY_PROJECT = 'legacy';
+const PROJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function validProjectId(id:string):boolean { return id === LEGACY_PROJECT || PROJECT_ID.test(id); }
+function projectKeys(id:string) {
+  if(!validProjectId(id))throw new Error('Identificador de proyecto inválido.');
+  return id===LEGACY_PROJECT ? {current:CURRENT,previous:PREVIOUS,recovery:'recovery-'} : {current:`project:${id}:current`,previous:`project:${id}:previous`,recovery:`project:${id}:recovery-`};
+}
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB, 1);
@@ -36,7 +43,8 @@ async function perform<T>(store: string, mode: IDBTransactionMode, work: (s: IDB
 }
 
 /** Guarda el estado y la versión anterior de forma atómica en el mismo almacén. */
-export async function saveProject(project: Project): Promise<void> {
+export async function saveProject(project: Project, id=LEGACY_PROJECT): Promise<void> {
+  const keys=projectKeys(id);
   if (!projectValid(project)) throw new Error('El proyecto no es válido y no se guardó.');
   // Congela la versión antes de esperar la apertura de IndexedDB.
   const snapshot = structuredClone(project);
@@ -49,7 +57,7 @@ export async function saveProject(project: Project): Promise<void> {
     tx.oncomplete = () => { db.close(); resolve(); };
     tx.onabort = () => { db.close(); reject(error ?? tx.error ?? new Error('No se pudo guardar el proyecto.')); };
     const store = tx.objectStore('projects');
-    const request = store.get(CURRENT);
+    const request = store.get(keys.current);
     request.onerror = () => { error = request.error; };
     request.onsuccess = () => {
       try {
@@ -57,17 +65,69 @@ export async function saveProject(project: Project): Promise<void> {
         if (old !== undefined) {
           if (!projectValid(old)) throw new Error('El proyecto guardado cambió y no es válido; no se sobrescribirá.');
           if (JSON.stringify(old) === serialized) return;
-          store.put(old, PREVIOUS);
+          store.put(old, keys.previous);
         }
-        store.put(snapshot, CURRENT);
+        store.put(snapshot, keys.current);
       } catch (e) { error = e; tx.abort(); }
     };
   });
 }
-export const loadProject = () => perform<Project | undefined>('projects', 'readonly', s => s.get(CURRENT));
+export const loadProject = (id=LEGACY_PROJECT) => perform<Project | undefined>('projects', 'readonly', s => s.get(projectKeys(id).current));
+
+/** Crea un proyecto nuevo sin sobrescribir uno existente, en una sola transacción. */
+export async function createStoredProject(id:string,project:Project):Promise<void> {
+  if(id===LEGACY_PROJECT || !validProjectId(id))throw new Error('Identificador de proyecto inválido.');
+  if(!projectValid(project))throw new Error('El proyecto no es válido y no se guardó.');
+  const snapshot=structuredClone(project),key=projectKeys(id).current;
+  await perform('projects','readwrite',store=>store.add(snapshot,key));
+}
+/** Elimina solo las versiones de un proyecto; los medios compartidos se conservan. */
+export async function deleteStoredProject(id:string):Promise<void> {
+  const keys=projectKeys(id),db=await openDB();
+  return new Promise((resolve,reject)=>{
+    let tx:IDBTransaction;try{tx=db.transaction('projects','readwrite');}catch(error){db.close();reject(error);return;}
+    let error:unknown;tx.oncomplete=()=>{db.close();resolve();};
+    tx.onabort=()=>{db.close();reject(error??tx.error??new Error('No se pudo eliminar el proyecto.'));};
+    const store=tx.objectStore('projects'),current=store.get(keys.current);
+    current.onerror=()=>{error=current.error;};
+    current.onsuccess=()=>{try{
+      if(current.result===undefined)throw new Error('El proyecto ya no existe.');
+      store.delete(keys.current);store.delete(keys.previous);
+      const cursor=store.openCursor(IDBKeyRange.bound(keys.recovery,`${keys.recovery}\uffff`));
+      cursor.onerror=()=>{error=cursor.error;};
+      cursor.onsuccess=()=>{try{const item=cursor.result;if(item){item.delete();item.continue();}}catch(e){error=e;tx.abort();}};
+    }catch(e){error=e;tx.abort();}};
+  });
+}
+export type ProjectSummary={id:string;name:string;width:number;height:number;fps:number;damaged:boolean};
+/** Lista únicamente estados actuales. Nunca modifica ni elimina proyectos antiguos. */
+export async function listStoredProjects():Promise<ProjectSummary[]> {
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    let tx:IDBTransaction;try{tx=db.transaction('projects','readonly');}catch(error){db.close();reject(error);return;}
+    const projects:ProjectSummary[]=[];let error:unknown;
+    tx.oncomplete=()=>{db.close();resolve(projects.sort((a,b)=>a.name.localeCompare(b.name,'es')));};
+    tx.onabort=()=>{db.close();reject(error??tx.error??new Error('No se pudieron leer los proyectos.'));};
+    const request=tx.objectStore('projects').openCursor();
+    request.onerror=()=>{error=request.error;};
+    request.onsuccess=()=>{try{
+      const cursor=request.result;if(!cursor)return;
+      const key=cursor.key,match=typeof key==='string'?/^project:([0-9a-f-]+):current$/i.exec(key):null;
+      const id=key===CURRENT?LEGACY_PROJECT:match?.[1];
+      if(id && validProjectId(id)){
+        const value:unknown=cursor.value;let valid=false;
+        try{valid=projectValid(value);}catch{/* Un proyecto dañado no debe ocultar los demás. */}
+        const project=value as Project;
+        projects.push(valid?{id,name:project.name,width:project.width,height:project.height,fps:project.fps,damaged:false}:{id,name:'Proyecto guardado sin validar',width:0,height:0,fps:0,damaged:true});
+      }
+      cursor.continue();
+    }catch(e){error=e;tx.abort();}};
+  });
+}
 
 /** Recupera la última versión previa válida, preservando el estado actual en una clave nueva. */
-export async function recoverPreviousProject(): Promise<void> {
+export async function recoverPreviousProject(id=LEGACY_PROJECT): Promise<void> {
+  const keys=projectKeys(id);
   const db = await openDB();
   return new Promise((resolve, reject) => {
     let tx: IDBTransaction;
@@ -76,18 +136,18 @@ export async function recoverPreviousProject(): Promise<void> {
     tx.oncomplete = () => { db.close(); resolve(); };
     tx.onabort = () => { db.close(); reject(error ?? tx.error ?? new Error('No se pudo recuperar la versión anterior.')); };
     const store = tx.objectStore('projects');
-    const previous = store.get(PREVIOUS);
+    const previous = store.get(keys.previous);
     previous.onerror = () => { error = previous.error; };
     previous.onsuccess = () => {
       try {
         const saved: unknown = previous.result;
         if (!projectValid(saved)) throw new Error('No hay una versión anterior válida para recuperar.');
-        const current = store.get(CURRENT);
+        const current = store.get(keys.current);
         current.onerror = () => { error = current.error; };
         current.onsuccess = () => {
           try {
-            if (current.result !== undefined) store.add(current.result, `recovery-${crypto.randomUUID()}`);
-            store.put(saved, CURRENT);
+            if (current.result !== undefined) store.add(current.result, `${keys.recovery}${crypto.randomUUID()}`);
+            store.put(saved, keys.current);
           } catch (e) { error = e; tx.abort(); }
         };
       } catch (e) { error = e; tx.abort(); }

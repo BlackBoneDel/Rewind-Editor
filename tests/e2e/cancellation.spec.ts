@@ -3,7 +3,7 @@ import {expect,test} from '@playwright/test';
 test('cancelar una exportación no bloquea el editor',async({page})=>{
   test.setTimeout(90_000);
   await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const supports=await page.evaluate(async()=>{
     if(typeof VideoEncoder==='undefined')return false;
     if(typeof AudioEncoder!=='undefined')try{await AudioEncoder.isConfigSupported({codec:'opus',numberOfChannels:2,sampleRate:48000,bitrate:128000});}catch{/* el vídeo silencioso no requiere Opus */}
@@ -24,7 +24,7 @@ for(const action of ['cancelar','esperar'] as const){
    Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true});
    if(typeof VideoEncoder!=='undefined')Object.defineProperty(VideoEncoder,'isConfigSupported',{configurable:true,value:()=>{(window as unknown as {codecQueryStarted:boolean}).codecQueryStarted=true;return new Promise(()=>{});}});
   });
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   test.skip(!(await page.evaluate(()=>typeof VideoEncoder!=='undefined')),'No existe VideoEncoder.');
   await page.getByRole('button',{name:'Exportar',exact:true}).click();await page.getByRole('button',{name:'Exportar WebM'}).click();
   await page.waitForFunction(()=>(window as unknown as {codecQueryStarted:boolean}).codecQueryStarted===true,undefined,{timeout:10_000});
@@ -47,7 +47,7 @@ for(const action of ['cancelar','esperar'] as const){
     }});
    }
   });
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   test.skip(!(await page.evaluate(()=>typeof VideoEncoder!=='undefined'&&typeof AudioEncoder!=='undefined')),'No existen los codificadores.');
   await page.locator('input[type=file]').first().setInputFiles('tests/fixtures/tono.wav');
   await expect(page.getByRole('status')).toContainText('listo para usar');await page.getByRole('button',{name:'Audio',exact:true}).first().click();

@@ -12,7 +12,7 @@ const browser=await chromium.launch(options),context=await browser.newContext({a
 try {
   const page=await context.newPage();page.setDefaultTimeout(15_000);
   await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
-  await page.goto(process.env.REWIND_URL??'http://127.0.0.1:5174');await page.locator('.saved').getByText('Guardado localmente').waitFor();
+  await page.goto(process.env.REWIND_URL??'http://127.0.0.1:5174/?project=legacy');await page.locator('.saved').getByText('Guardado localmente').waitFor();
   await page.locator('input[type=file]').first().setInputFiles([resolve('tests/fixtures/vfr-audio.webm'),resolve('tests/fixtures/tono.wav')]);
   await page.getByRole('button',{name:'Añadir vfr-audio.webm',exact:true}).waitFor();
   await page.getByRole('button',{name:'Audio',exact:true}).first().click();await page.getByRole('button',{name:'Añadir tono.wav',exact:true}).waitFor();

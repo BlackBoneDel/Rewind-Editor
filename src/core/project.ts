@@ -43,6 +43,17 @@ export function projectValid(value: unknown): value is Project {
   // Los IDs ya son únicos y los elementos están validados; evita búsquedas cuadráticas por clip.
   const assetsById = new Map(p.assets.map(asset => [asset.id, asset.kind]));
   const tracksById = new Map(p.tracks.map(track => [track.id, track.kind]));
-  const keysValid=(c:Clip)=>c.keyframes===undefined || (!!c.keyframes && !Array.isArray(c.keyframes) && typeof c.keyframes==='object' && Object.keys(c.keyframes).every(k=>ANIMATED_PROPERTIES.includes(k as typeof ANIMATED_PROPERTIES[number])) && ANIMATED_PROPERTIES.every(prop=>{ const keys=c.keyframes?.[prop]; if(keys===undefined)return true; return Array.isArray(keys) && keys.every((key,i)=>key && isFiniteNumber(key.at) && key.at>=0 && isFiniteNumber(key.value) && (prop!=='scale'||key.value>0) && (prop!=='opacity'||(key.value>=0&&key.value<=1)) && (i===0||keys[i-1].at<key.at));}));
+  const keysValid=(c:Clip)=>{
+    if(c.keyframes===undefined)return true;
+    if(!c.keyframes || Array.isArray(c.keyframes) || typeof c.keyframes!=='object' || !Object.keys(c.keyframes).every(k=>ANIMATED_PROPERTIES.includes(k as typeof ANIMATED_PROPERTIES[number])))return false;
+    return ANIMATED_PROPERTIES.every(prop=>{
+      const keys=c.keyframes?.[prop];if(keys===undefined)return true;if(!Array.isArray(keys))return false;
+      // every omite huecos: una matriz dispersa no debe llegar al interpolador.
+      for(let i=0;i<keys.length;i++){
+        const key=keys[i];if(!key || !isFiniteNumber(key.at) || key.at<0 || !isFiniteNumber(key.value) || (prop==='scale'&&key.value<=0) || (prop==='opacity'&&(key.value<0||key.value>1)) || (i>0&&keys[i-1].at>=key.at))return false;
+      }
+      return true;
+    });
+  };
   return p.clips.every(c=>c && keysValid(c) && (c.adjustments===undefined || ((c.kind==='video'||c.kind==='image') && adjustmentsValid(c.adjustments))) && typeof c.id==='string' && typeof c.name==='string' && typeof c.trackId==='string' && ['image','video','audio','text'].includes(c.kind) && isFiniteNumber(c.start) && c.start>=0 && isFiniteNumber(c.duration) && c.duration>0 && isFiniteNumber(c.offset) && c.offset>=0 && [c.x,c.y,c.scale,c.rotation,c.opacity,c.volume].every(isFiniteNumber) && c.scale>0 && c.opacity>=0 && c.opacity<=1 && c.volume>=0 && c.volume<=1 && (c.kind==='text'?typeof c.text==='string':typeof c.assetId==='string' && assetsById.get(c.assetId)===c.kind) && tracksById.get(c.trackId)===(c.kind==='text'?'text':c.kind==='audio'?'audio':'video'));
 }

@@ -1,7 +1,7 @@
 import { expect,test } from '@playwright/test';
 
 for(const viewport of [{width:1280,height:720},{width:390,height:844},{width:320,height:640}])test(`el visor respeta proporción y no tapa controles en ${viewport.width}px`,async({page})=>{
-  await page.setViewportSize(viewport);await page.goto('/');await expect(page.locator('.preview-media')).toBeVisible();
+  await page.setViewportSize(viewport);await page.goto('/?project=legacy');await expect(page.locator('.preview-media')).toBeVisible();
   const verify=async(ratio:number)=>{
     const screen=(await page.locator('.preview-screen').boundingBox())!,wrapper=(await page.locator('.preview-wrapper').boundingBox())!,transport=(await page.locator('.transport').boundingBox())!;
     expect(screen.width).toBeGreaterThan(30);expect(screen.width/screen.height).toBeCloseTo(ratio,2);

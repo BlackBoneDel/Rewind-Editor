@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 async function sample(page:Page) {
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar proyecto JSON'}).click()]);
   return JSON.parse(await readFile((await download.path())!,'utf8'));
 }
@@ -18,7 +18,7 @@ test('rechaza abrir JSON con una duración extrema sin reemplazar el proyecto',a
 });
 
 test('rechaza una edición que rebasa el límite sin guardarla',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   await page.locator('.timeline-clip.image').click();
   const start=page.locator('label').filter({hasText:'Inicio'}).locator('input');await start.fill('86400');
   await expect(page.getByRole('status')).toContainText('24 horas');await expect(start).toHaveValue('0');
@@ -48,7 +48,7 @@ test('conserva y permite descargar un proyecto almacenado anterior que supera el
 });
 
 test('rechaza una copia anterior de más de 24 horas sin modificar el proyecto actual',async({page})=>{
-  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar copia completa'}).click()]);
   const raw=await readFile((await download.path())!);const size=raw.readUInt32LE(8),header=JSON.parse(raw.subarray(12,12+size).toString());
   header.project.clips[0].start=90000;const bytes=Buffer.from(JSON.stringify(header)),length=Buffer.alloc(4);length.writeUInt32LE(bytes.length);
