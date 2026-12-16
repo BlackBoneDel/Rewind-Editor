@@ -34,3 +34,29 @@ for(const action of ['cancelar','esperar'] as const){
   await page.getByRole('textbox',{name:'Nombre del proyecto'}).fill(`Editor tras ${action}`);await expect(page.locator('.saved')).toContainText('Guardado');
  });
 }
+
+for(const action of ['cancelar','esperar'] as const){
+ test(`una consulta Opus bloqueada permite ${action} sin reemplazar el proyecto`,async({page,browserName})=>{
+  test.skip(browserName!=='chromium','La simulación de Opus bloqueado se ejecuta en Chromium.');test.setTimeout(60_000);
+  await page.addInitScript(()=>{
+   Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true});
+   if(typeof AudioEncoder!=='undefined'){
+    let calls=0;Object.defineProperty(AudioEncoder,'isConfigSupported',{configurable:true,value:(config:AudioEncoderConfig)=>{
+     if(++calls===1)return Promise.resolve({supported:true,config});
+     (window as unknown as {opusQueryStarted:boolean}).opusQueryStarted=true;return new Promise(()=>{});
+    }});
+   }
+  });
+  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  test.skip(!(await page.evaluate(()=>typeof VideoEncoder!=='undefined'&&typeof AudioEncoder!=='undefined')),'No existen los codificadores.');
+  await page.locator('input[type=file]').first().setInputFiles('tests/fixtures/tono.wav');
+  await expect(page.getByRole('status')).toContainText('listo para usar');await page.getByRole('button',{name:'Audio',exact:true}).first().click();
+  await page.getByRole('button',{name:'Añadir tono.wav',exact:true}).click();await expect(page.locator('.timeline-clip.audio')).toHaveCount(1);
+  await page.getByRole('button',{name:'Exportar',exact:true}).click();await page.getByRole('button',{name:'Exportar WebM'}).click();
+  await page.waitForFunction(()=>(window as unknown as {opusQueryStarted:boolean}).opusQueryStarted===true,undefined,{timeout:20_000});
+  if(action==='cancelar'){await page.getByRole('button',{name:'Cancelar exportación'}).click();await expect(page.getByRole('status')).toContainText('Exportación cancelada');}
+  else await expect(page.getByRole('status')).toContainText('consulta de Opus tardó demasiado',{timeout:20_000});
+  await expect(page.getByRole('button',{name:'Exportar WebM'})).toBeEnabled();await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  await expect(page.locator('.timeline-clip.audio')).toHaveCount(1);await expect(page.locator('.saved')).toContainText('Guardado');
+ });
+}
