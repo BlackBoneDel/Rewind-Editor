@@ -18,13 +18,16 @@ async function stopPreview(child:ChildProcess){if(child.exitCode!==null||child.s
 test('abre, edita y conserva el video incluido sin red ni servidor después de prepararse',async({browser,browserName})=>{
  test.setTimeout(120_000);expect(existsSync(resolve('dist/sw.js')),'Ejecuta npm run build antes de las pruebas sin conexión').toBe(true);
  const port=await freePort(),server=await startPreview(port),context=await browser.newContext({acceptDownloads:true});
+ const external:string[]=[];context.on('request',request=>{const url=new URL(request.url());if((url.protocol==='https:'||url.protocol==='http:') && url.origin!==`http://127.0.0.1:${port}`)external.push(url.origin);});
  try{
   await context.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));let page=await context.newPage();
   await page.goto(`http://127.0.0.1:${port}/`);await expect(page.locator('.saved')).toContainText('Guardado');
   await expect(page.locator('.offline-state')).toContainText('preparada para abrir sin conexión',{timeout:45_000});
   const cached=await page.evaluate(async()=>{const names=await caches.keys();const name=names.find(n=>n.startsWith('rewind-shell-'));if(!name)throw Error('No hay caché');return (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname);});
   expect(cached).toContain('/demo/movimiento.webm');expect(cached.some(p=>p.includes('/assets/export-'))).toBe(true);
-  await stopPreview(server);await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.preview-media')).toBeVisible();
+  // El servidor se detiene realmente en todos los motores. En WebKit no se fuerza además
+  // setOffline: esa simulación puede bloquear la navegación antes de activar el worker.
+  await stopPreview(server);if(browserName!=='webkit')await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);await expect(page.locator('.saved')).toContainText('Guardado');await expect(page.locator('.preview-media')).toBeVisible();
   page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Nuevo proyecto'}).click();
   await page.getByRole('button',{name:'Cargar video de prueba incluido'}).click();await expect(page.getByRole('status')).toContainText('listo para usar',{timeout:25_000});
   await page.getByRole('button',{name:'Añadir movimiento.webm',exact:true}).click();await expect(page.locator('.timeline-clip.video')).toHaveCount(1);
@@ -34,6 +37,7 @@ test('abre, edita y conserva el video incluido sin red ni servidor después de p
   expect(files).toEqual(cached);
   const supports=browserName==='chromium' && await page.evaluate(async()=>{if(typeof VideoEncoder==='undefined')return false;for(const codec of ['vp09.00.10.08','vp8'])try{if((await VideoEncoder.isConfigSupported({codec,width:1280,height:720,framerate:30,bitrate:3000000})).supported)return true;}catch{}return false;});
   if(supports){await page.getByRole('button',{name:'Exportar',exact:true}).click();const [file]=await Promise.all([page.waitForEvent('download',{timeout:90_000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);expect(file.suggestedFilename()).toBe('Proyecto-sin-titulo.webm');const path=(await file.path())!;expect(await file.failure()).toBeNull();expect(statSync(path).size).toBeGreaterThan(1000);const input=new Input({source:new BlobSource(new Blob([readFileSync(path)])),formats:ALL_FORMATS});try{expect(await input.getPrimaryVideoTrack()).not.toBeNull();expect(await input.computeDuration()).toBeLessThan(1.2);}finally{input.dispose();}}
+  expect(external).toEqual([]);
  }finally{await context.close();await stopPreview(server);}
 });
 
