@@ -85,6 +85,35 @@ describe('almacenamiento alternativo de medios',()=>{
   it('no deja medio parcial cuando falla la escritura binaria',async()=>{vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation((_value)=>{throw new Error(_value instanceof Blob?'Error preparing Blob/File data to be stored in object store':'fallo binario');});await expect(saveAsset('failed',new Blob(['x']))).rejects.toThrow('fallo binario');expect(await loadAsset('failed')).toBeUndefined();});
   it('rechaza datos binarios locales truncados en vez de devolver un archivo parcial',async()=>{await loadAsset('missing');const db=await database();await new Promise<void>((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').add({format:'rewind-binary-asset-v1',type:'text/plain',size:3,chunks:[new Uint8Array([1,2]).buffer]},'bad');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);});db.close();await expect(loadAsset('bad')).rejects.toThrow('no es válido');await expect(saveAsset('bad',new Blob(['otro']))).rejects.toThrow('no es válido');});
   it('rechaza una representación binaria sin fragmentos aunque declare datos',async()=>{await loadAsset('missing');const db=await database();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').add({format:'rewind-binary-asset-v1',type:'video/webm',size:3,chunks:[]},'bad-count');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);});}finally{db.close();}await expect(loadAsset('bad-count')).rejects.toThrow('no es válido');});
+  it.each([
+    ['formato', {format:'otro',type:'video/webm',size:3,chunks:[new ArrayBuffer(3)]}],
+    ['tipo', {format:'rewind-binary-asset-v1',type:2,size:3,chunks:[new ArrayBuffer(3)]}],
+    ['tamaño negativo', {format:'rewind-binary-asset-v1',type:'video/webm',size:-1,chunks:[]}],
+    ['tamaño decimal', {format:'rewind-binary-asset-v1',type:'video/webm',size:1.5,chunks:[new ArrayBuffer(1)]}],
+    ['tamaño inseguro', {format:'rewind-binary-asset-v1',type:'video/webm',size:Number.MAX_SAFE_INTEGER+1,chunks:[]}],
+    ['tamaño excesivo', {format:'rewind-binary-asset-v1',type:'video/webm',size:64*1024*1024+1,chunks:[]}],
+    ['fragmentos ausentes', {format:'rewind-binary-asset-v1',type:'video/webm',size:3}],
+    ['fragmentos no matriz', {format:'rewind-binary-asset-v1',type:'video/webm',size:3,chunks:'abc'}],
+    ['fragmento null', {format:'rewind-binary-asset-v1',type:'video/webm',size:3,chunks:[null]}],
+    ['fragmento typed array', {format:'rewind-binary-asset-v1',type:'video/webm',size:3,chunks:[new Uint8Array(3)]}],
+    ['fragmento corto', {format:'rewind-binary-asset-v1',type:'video/webm',size:3,chunks:[new ArrayBuffer(2)]}],
+    ['fragmento largo', {format:'rewind-binary-asset-v1',type:'video/webm',size:3,chunks:[new ArrayBuffer(4)]}],
+    ['fragmentos extra', {format:'rewind-binary-asset-v1',type:'video/webm',size:0,chunks:[new ArrayBuffer(0)]}],
+    ['fragmentos insuficientes', {format:'rewind-binary-asset-v1',type:'video/webm',size:1024*1024+1,chunks:[new ArrayBuffer(1024*1024)]}],
+  ])('rechaza la representación binaria inválida: %s',async (_label,value)=>{
+    await loadAsset('missing');const db=await database();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').add(value,'invalid');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+    await expect(loadAsset('invalid')).rejects.toThrow('no es válido');
+  });
+  it('rechaza una representación completa pero mayor de 64 MiB',async()=>{
+    await loadAsset('missing');const db=await database(),full=new ArrayBuffer(1024*1024),chunks=[...Array.from({length:64},()=>full),new ArrayBuffer(1)];
+    try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').add({format:'rewind-binary-asset-v1',type:'video/webm',size:64*1024*1024+1,chunks},'too-large');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+    await expect(loadAsset('too-large')).rejects.toThrow('no es válido');
+  });
+  it.each([0,1,2])('rechaza un hueco en el fragmento %i de un medio guardado',async missing=>{
+    await loadAsset('missing');const db=await database();const chunks:ArrayBuffer[]=[new ArrayBuffer(1024*1024),new ArrayBuffer(1024*1024),new ArrayBuffer(3)];delete chunks[missing];
+    try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').add({format:'rewind-binary-asset-v1',type:'video/webm',size:2*1024*1024+3,chunks},'sparse');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+    await expect(loadAsset('sparse')).rejects.toThrow('no es válido');await expect(saveAsset('sparse',new Blob(['otro']))).rejects.toThrow('no es válido');
+  });
   it('elimina medios de la alternativa binaria',async()=>{const add=IDBObjectStore.prototype.add;vi.spyOn(IDBObjectStore.prototype,'add').mockImplementation(function(this:IDBObjectStore,value,key){if(value instanceof Blob)throw new Error('Error preparing Blob/File data to be stored in object store');return add.call(this,value,key!);});await saveAsset('binary',new Blob(['x']));await deleteAsset('binary');expect(await loadAsset('binary')).toBeUndefined();});
   it('presenta un mensaje específico para cuota',()=>expect(storageMessage(new DOMException('full','QuotaExceededError'))).toContain('espacio'));
   it('presenta el mensaje de errores ordinarios',()=>expect(storageMessage(new Error('error específico'))).toBe('error específico'));

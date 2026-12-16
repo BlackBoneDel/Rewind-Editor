@@ -174,9 +174,16 @@ function restoreBinaryAsset(value: unknown): Blob | undefined {
   const data = value as Partial<BinaryAsset>;
   if (data.format !== 'rewind-binary-asset-v1' || typeof data.type !== 'string' ||
       !Number.isSafeInteger(data.size) || data.size! < 0 || data.size! > BINARY_ASSET_LIMIT || !Array.isArray(data.chunks) ||
-      data.chunks.length !== Math.ceil(data.size! / BINARY_CHUNK_SIZE) ||
-      data.chunks.some((chunk, index) => !(chunk instanceof ArrayBuffer) || chunk.byteLength !== Math.min(BINARY_CHUNK_SIZE, data.size! - index * BINARY_CHUNK_SIZE))) {
+      data.chunks.length !== Math.ceil(data.size! / BINARY_CHUNK_SIZE)) {
     throw new Error('El medio local guardado no es válido.');
+  }
+  // some/every omiten huecos en arrays dispersos, que IndexedDB puede conservar.
+  // Comprobar cada índice evita reconstruir silenciosamente un medio truncado.
+  for (let index = 0; index < data.chunks.length; index++) {
+    const chunk = data.chunks[index];
+    if (!(chunk instanceof ArrayBuffer) || chunk.byteLength !== Math.min(BINARY_CHUNK_SIZE, data.size! - index * BINARY_CHUNK_SIZE)) {
+      throw new Error('El medio local guardado no es válido.');
+    }
   }
   return new Blob(data.chunks, { type: data.type });
 }
