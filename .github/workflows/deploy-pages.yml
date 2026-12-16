@@ -1,0 +1,50 @@
+name: Publicar beta web
+
+on:
+  # Primero hay que habilitar Pages con fuente GitHub Actions en ajustes.
+  # Manual para no activar despliegues fallidos en un repositorio sin configurar.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm test
+      - name: Compilar para la ruta del repositorio
+        env:
+          REPOSITORY_NAME: ${{ github.event.repository.name }}
+        run: npm run build -- --base "/${REPOSITORY_NAME}/"
+      - name: Instalar Chromium para comprobar la compilación
+        run: npx playwright install --with-deps chromium
+      - name: Comprobar subruta, edición, exportación y modo offline
+        env:
+          REWIND_PAGES_BASE: /${{ github.event.repository.name }}/
+        run: node scripts/test-pages-build.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

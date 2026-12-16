@@ -1,0 +1,36 @@
+// Verifica la compilación real con base de subdirectorio, sin depender de Vite dev.
+import {preview} from 'vite';
+import {chromium} from '@playwright/test';
+import {ALL_FORMATS,BlobSource,Input} from 'mediabunny';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+
+const base=process.env.REWIND_PAGES_BASE??'/Rewind-Editor/';
+if(!/^\/[A-Za-z0-9_.-]+\/$/.test(base))throw Error('Ruta de prueba inválida');
+const server=await preview({configFile:false,base,build:{outDir:resolve(process.env.REWIND_PAGES_DIST??'dist')},preview:{host:'0.0.0.0',port:0}});
+let browser;
+try {
+ const addr=server.httpServer.address();if(!addr||typeof addr==='string')throw Error('No se pudo iniciar la vista de prueba');
+ const origin=`http://127.0.0.1:${addr.port}`,errors=[],external=[];
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
+ const context=await browser.newContext({acceptDownloads:true});
+ await context.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
+ context.on('request',r=>{const url=new URL(r.url());if(['http:','https:'].includes(url.protocol)&&url.origin!==origin)external.push(url.origin);});
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+ const response=await page.goto(origin+base);if(!response?.ok())throw Error(`Inicio HTTP ${response?.status()}`);
+ await page.locator('.home-offline').getByText('Aplicación preparada para abrir sin conexión').waitFor({timeout:45000});
+ await page.getByRole('button',{name:'Probar con el video incluido'}).click();
+ await page.locator('.timeline-clip.video').waitFor();await page.locator('.saved').getByText('Guardado localmente').waitFor();
+ if(!new URL(page.url()).pathname.startsWith(base))throw Error('El proyecto salió de la ruta de publicación');
+ await page.locator('.timeline-clip.video').click();await page.locator('label').filter({hasText:'Duración'}).locator('input').fill('1');
+ await page.getByRole('button',{name:'Exportar',exact:true}).click();await page.getByLabel('Resolución').selectOption('720');
+ const [download]=await Promise.all([page.waitForEvent('download',{timeout:90000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);
+ const path=await download.path();if(!path)throw Error('No se generó una descarga');const bytes=await readFile(path);
+ const input=new Input({source:new BlobSource(new Blob([bytes])),formats:ALL_FORMATS});
+ try{const video=await input.getPrimaryVideoTrack();if(!video||await video.getCodedWidth()!==1280||await video.getCodedHeight()!==720||await input.computeDuration()>1.2||bytes.length<1000)throw Error('Salida de video inválida');}finally{input.dispose();}
+ await page.locator('.saved').getByText('Guardado localmente').waitFor();await page.getByRole('button',{name:'Volver a proyectos'}).click();
+ await page.getByRole('link',{name:'Abrir proyecto Proyecto de prueba'}).waitFor();await context.setOffline(true);await page.reload();
+ await page.getByRole('link',{name:'Abrir proyecto Proyecto de prueba'}).click();await page.locator('.timeline-clip.video').waitFor();
+ if(errors.length||external.length)throw Error(JSON.stringify({errors,external}));
+ console.log('OK: subruta, preparación offline, ejemplo, exportación 720p y reapertura offline.');await context.close();
+}finally{await browser?.close();await new Promise((resolveClose,reject)=>server.httpServer.close(err=>err?reject(err):resolveClose()));}
