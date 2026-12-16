@@ -39,5 +39,10 @@ test('una actualización incompleta conserva la versión anterior y espera con p
   server.set('third',false);expect(await update()).toBe('installed');const both=await cacheNames();expect(both).toHaveLength(2);expect(both).toContain(old[0]);
   expect(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
   await expect(page.locator('.preview-media')).toBeVisible();
+  // Tras cerrar la última pestaña controlada puede activarse la nueva versión.
+  await page.close();const reopened=await context.newPage();await reopened.goto(server.url);
+  await expect.poll(async()=>reopened.evaluate(async()=>({waiting:!!(await navigator.serviceWorker.getRegistration())?.waiting,caches:(await caches.keys()).filter(n=>n.startsWith('rewind-shell-')).length})),{timeout:20_000}).toEqual({waiting:false,caches:1});
+  expect((await reopened.evaluate(async()=>await caches.keys())).filter(n=>n.startsWith('rewind-shell-'))).not.toContain(old[0]);
+  await expect(reopened.locator('.preview-media')).toBeVisible();
  }finally{await context.close();await server.close();}
 });
