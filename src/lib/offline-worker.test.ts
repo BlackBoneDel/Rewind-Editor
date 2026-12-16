@@ -8,7 +8,7 @@ function setup(scope='https://rewind.test/editor/'){
  const handlers:Record<string,(event:any)=>void>={},store={addAll:vi.fn(async(_urls:string[])=>{}),match:vi.fn(async(_key:string):Promise<string|undefined>=>'cached')};
  const caches={open:vi.fn(async(_name:string)=>store),delete:vi.fn(async(_name:string)=>true),keys:vi.fn(async()=>['rewind-shell-%2Feditor%2F-old','rewind-shell-%2Feditor%2F-new','rewind-shell-%2Fother%2F-old','other-app'])};
  const fetch=vi.fn(async(_request:unknown)=>'network');
- vm.runInNewContext(source,{self:{registration:{scope},addEventListener:(type:string,fn:(event:any)=>void)=>{handlers[type]=fn;}},URL,Set,caches,fetch});
+ vm.runInNewContext(source,{self:{registration:{scope},addEventListener:(type:string,fn:(event:any)=>void)=>{handlers[type]=fn;}},URL,Request,Set,caches,fetch});
  return {handlers,store,caches,fetch};
 }
 function dispatchFetch(h:ReturnType<typeof setup>,url:string,options:{method?:string;mode?:string;range?:boolean}={}){
@@ -17,7 +17,7 @@ function dispatchFetch(h:ReturnType<typeof setup>,url:string,options:{method?:st
  return response;
 }
 describe('política sin conexión del service worker',()=>{
- it('instala únicamente los archivos enumerados en el ámbito',async()=>{const h=setup();let wait!:Promise<void>;h.handlers.install({waitUntil:(p:Promise<void>)=>wait=p});await wait;expect(h.store.addAll).toHaveBeenCalledWith(['https://rewind.test/editor/index.html','https://rewind.test/editor/assets/main.js','https://rewind.test/editor/demo/coast.jpg']);});
+ it('instala únicamente los archivos enumerados y evita respuestas parciales de la caché HTTP',async()=>{const h=setup();let wait!:Promise<void>;h.handlers.install({waitUntil:(p:Promise<void>)=>wait=p});await wait;const requests=h.store.addAll.mock.calls[0][0] as unknown as Request[];expect(requests.map(request=>request.url)).toEqual(['https://rewind.test/editor/index.html','https://rewind.test/editor/assets/main.js','https://rewind.test/editor/demo/coast.jpg']);expect(requests.map(request=>request.cache)).toEqual(['no-store','no-store','no-store']);});
  it('si falla la instalación elimina la caché incompleta y propaga el error',async()=>{const h=setup();h.store.addAll.mockRejectedValueOnce(Error('sin cuota'));let wait!:Promise<void>;h.handlers.install({waitUntil:(p:Promise<void>)=>wait=p});await expect(wait).rejects.toThrow('sin cuota');expect(h.caches.delete).toHaveBeenCalledWith('rewind-shell-%2Feditor%2F-new');});
  it('elimina solo versiones antiguas de la caché de interfaz',async()=>{const h=setup();let wait!:Promise<void>;h.handlers.activate({waitUntil:(p:Promise<void>)=>wait=p});await wait;expect(h.caches.delete).toHaveBeenCalledTimes(1);expect(h.caches.delete).toHaveBeenCalledWith('rewind-shell-%2Feditor%2F-old');});
  it.each(['https://rewind.test/editor/','https://rewind.test/editor/index.html','https://rewind.test/editor/?proyecto=local'])('sirve navegación %s desde el índice',async url=>{const h=setup();expect(await dispatchFetch(h,url,{mode:'navigate'})).toBe('cached');expect(h.store.match).toHaveBeenCalledWith('https://rewind.test/editor/index.html');});

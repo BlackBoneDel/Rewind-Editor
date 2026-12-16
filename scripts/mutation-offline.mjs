@@ -4,7 +4,8 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 const changes=[
- ['archivos de instalación','offline-worker.js','await cache.addAll(urls)','await cache.addAll([])'],
+ ['archivos de instalación','offline-worker.js',"await cache.addAll(urls.map(url => new Request(url, { cache: 'no-store' })))",'await cache.addAll([])'],
+ ['evitar caché HTTP parcial','offline-worker.js',"new Request(url, { cache: 'no-store' })",'new Request(url)'],
  ['borrar caché incompleta','offline-worker.js','await caches.delete(CACHE_NAME); throw error;','throw error;'],
  ['conservar aplicación ajena','offline-worker.js',"name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME","name !== CACHE_NAME"],
  ['conservar versión actual','offline-worker.js',"name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME","name.startsWith(CACHE_PREFIX)"],

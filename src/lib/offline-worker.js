@@ -11,7 +11,9 @@ const index = absolute('index.html');
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    try { await cache.addAll(urls); }
+    // Firefox puede reutilizar una respuesta parcial 206 del vídeo previsualizado.
+    // La precarga necesita respuestas completas y no debe reutilizar la caché HTTP.
+    try { await cache.addAll(urls.map(url => new Request(url, { cache: 'no-store' }))); }
     catch (error) { await caches.delete(CACHE_NAME); throw error; }
   })());
 });
