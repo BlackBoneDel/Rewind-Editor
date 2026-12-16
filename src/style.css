@@ -36,3 +36,5 @@
 @media(min-width:1101px){.library{width:clamp(272px,20vw,320px)}}
 .audio-volume-card{padding:12px;border:1px solid #35463f;border-radius:9px;background:linear-gradient(145deg,#202c29,#1b2224)}.audio-volume-card strong{color:#c7eda6;font-variant-numeric:tabular-nums}.audio-volume-card .range{accent-color:#bce787;margin:12px 0}.audio-volume-card .panel-note{margin:9px 0 0;line-height:1.4}
 .preview-text-button{cursor:grab;touch-action:none;user-select:none}.preview-text-button:active{cursor:grabbing}
+.transition-ready{margin:16px 0 4px;color:#c7eda6;font-size:12px;font-weight:700}.library-tabs button{font-size:8px}
+.timeline-scroll.is-panning{touch-action:none;cursor:grab}.timeline-scroll.is-panning *{cursor:grab!important}.timeline-scroll.is-panning:active,.timeline-scroll.is-panning:active *{cursor:grabbing!important}

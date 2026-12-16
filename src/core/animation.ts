@@ -55,7 +55,7 @@ export function addOpacityFades(project:Project,id:string,seconds=1):Project {
   const clip=project.clips.find(c=>c.id===id);
   if(!clip || !Number.isFinite(seconds) || seconds<=0 || clip.kind==='audio' || project.tracks.find(t=>t.id===clip.trackId)?.locked || clip.keyframes?.opacity?.length)return project;
   const first=clip.offset,last=clip.offset+clip.duration,fade=Math.min(seconds,clip.duration/2);
-  const left=first+fade,right=clip.duration<=2?left:last-fade;
+  const left=first+fade,right=seconds>=clip.duration/2?left:last-fade;
   if(!Number.isFinite(first)||!Number.isFinite(last)||!(first<left && left<=right && right<last))return project;
   const keys:Keyframe[]=[{at:first,value:0},{at:left,value:clip.opacity}];
   if(right>left)keys.push({at:right,value:clip.opacity});
