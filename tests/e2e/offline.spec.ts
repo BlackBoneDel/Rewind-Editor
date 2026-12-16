@@ -60,12 +60,17 @@ test('reabre el proyecto guardado tras cerrar el navegador y el servidor',async(
 test('la pantalla de proyectos crea y reabre el video incluido sin servidor',async({browser,browserName})=>{
  test.setTimeout(120_000);const port=await freePort(),server=await startPreview(port),context=await browser.newContext();
  try{
+  await context.addInitScript(()=>{
+   const records:string[]=[];(window as unknown as {offlineRegisterLog:string[]}).offlineRegisterLog=records;
+   const original=navigator.serviceWorker?.register?.bind(navigator.serviceWorker);
+   if(original)navigator.serviceWorker.register=(...args)=>{records.push('start');try{const result=original(...args);void result.then(()=>records.push('resolved'),error=>records.push(`rejected:${error?.name}:${error?.message}`));return result;}catch(error){records.push(`thrown:${String(error)}`);throw error;}};
+  });
   let page=await context.newPage();await page.goto(`http://127.0.0.1:${port}/`);
   try{await expect(page.locator('.home-offline')).toContainText('preparada para abrir sin conexión',{timeout:45_000});}
   catch(error){
    const diagnostic=await page.evaluate(async()=>{
     const registrations=await navigator.serviceWorker.getRegistrations();
-    return {secure:window.isSecureContext,controller:navigator.serviceWorker.controller?.state,registrations:registrations.map(r=>({scope:r.scope,active:r.active?.state,installing:r.installing?.state,waiting:r.waiting?.state,script:r.active?.scriptURL??r.installing?.scriptURL??r.waiting?.scriptURL})),caches:await caches.keys(),video:document.querySelector('video')?.networkState};
+    return {secure:window.isSecureContext,log:(window as unknown as {offlineRegisterLog:string[]}).offlineRegisterLog,controller:navigator.serviceWorker.controller?.state,registrations:registrations.map(r=>({scope:r.scope,active:r.active?.state,installing:r.installing?.state,waiting:r.waiting?.state,script:r.active?.scriptURL??r.installing?.scriptURL??r.waiting?.scriptURL})),caches:await caches.keys(),video:document.querySelector('video')?.networkState};
    });
    throw new Error(`Diagnóstico de preparación offline: ${JSON.stringify(diagnostic)}; ${String(error)}`);
   }
