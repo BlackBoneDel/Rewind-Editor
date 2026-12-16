@@ -1,0 +1,94 @@
+{
+  "description": "10 mutaciones independientes sobre relink.ts; solo se ejecutan 12 pruebas focalizadas.",
+  "node": "v22.22.3",
+  "baselineTests": 12,
+  "sourceSha256": "6ba1e5ee44d0884ea464f09606ba3d888ff5fe0dd6b92e88e5882785b1871601",
+  "testSha256": "c1b6d1b16a10a080c8c4d87cea4fd24651146e18d67be27a0a757c1ebb82a414",
+  "counts": {
+    "killed": 10,
+    "survived": 0,
+    "invalid": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "name": "tipo de medio",
+      "oldText": "!asset || replacement.kind!==asset.kind",
+      "newText": "!asset && replacement.kind!==asset.kind",
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "id": 2,
+      "name": "identificador vacío",
+      "oldText": "!replacement.id || project.assets.some",
+      "newText": "!replacement.id && project.assets.some",
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "id": 3,
+      "name": "identificador duplicado",
+      "oldText": "a.id===replacement.id",
+      "newText": "a.id!==replacement.id",
+      "outcome": "killed",
+      "failedTests": 9
+    },
+    {
+      "id": 4,
+      "name": "mayor duración utilizada",
+      "oldText": "Math.max(0,...project.clips.filter",
+      "newText": "Math.min(0,...project.clips.filter",
+      "outcome": "killed",
+      "failedTests": 3
+    },
+    {
+      "id": 5,
+      "name": "clips del medio",
+      "oldText": "c.assetId===previousId).map",
+      "newText": "c.assetId!==previousId).map",
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "id": 6,
+      "name": "offset más duración",
+      "oldText": "c.offset+c.duration",
+      "newText": "c.offset-c.duration",
+      "outcome": "killed",
+      "failedTests": 3
+    },
+    {
+      "id": 7,
+      "name": "duración de imágenes",
+      "oldText": "replacement.kind!=='image' &&",
+      "newText": "replacement.kind!=='image' ||",
+      "outcome": "killed",
+      "failedTests": 3
+    },
+    {
+      "id": 8,
+      "name": "comparación de duración",
+      "oldText": "replacement.duration+0.05<required",
+      "newText": "replacement.duration+0.05>required",
+      "outcome": "killed",
+      "failedTests": 3
+    },
+    {
+      "id": 9,
+      "name": "nombre original",
+      "oldText": "name:asset.name",
+      "newText": "name:replacement.name",
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "id": 10,
+      "name": "referencias de clips",
+      "oldText": "c.assetId===previousId?",
+      "newText": "c.assetId!==previousId?",
+      "outcome": "killed",
+      "failedTests": 3
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+# Verificación de fase 2
+
+Resultados de la revisión anterior en Linux x86-64, con la suite de entonces. Para los cambios y resultados posteriores, véase [AUDITORIA-MANUAL.md](AUDITORIA-MANUAL.md). La fase sigue abierta: estos resultados no certifican producción, sincronía profesional ni compatibilidad universal. Repetir una suite no crea pruebas independientes ni garantiza ausencia de defectos.
+
+## Dos rondas de revisión
+
+- Ronda 1: **80/80 ejecuciones** de las mismas 114 pruebas unitarias; 9.120 aprobaciones individuales.
+- Ronda 2: otras **80/80 ejecuciones** de las mismas 114 pruebas; 9.120 aprobaciones individuales. En total: 160 ejecuciones de suite y 18.240 aprobaciones, no 18.240 casos diferentes.
+- Las 114 pruebas unitarias y la compilación pasaron en Node 20.20.2, 22.22.3 y 24.24.0 en Linux. La compilación avisa de un módulo de exportación superior a 500 kB.
+- Campaña [núcleo](INFORME-MUTACIONES-FASE2-CORE.json): 80/80 mutaciones detectadas, ninguna superviviente ni inválida. Campaña [recuperación](INFORME-MUTACIONES-FASE2-RECUPERACION.json): 80/80 detectadas, ninguna superviviente ni inválida. Comparten 60 mutaciones: 160 ejecuciones de mutantes, **100 operadores distintos**, no 160. Ambas ejecutan las 114 pruebas actuales.
+- Campaña focalizada de [límites de copia](INFORME-FASE2-LIMITES.json): 10/10 detectadas; [relocalización](INFORME-MUTACIONES-RELOCALIZACION.json): 10/10 detectadas; ninguna inválida. Las campañas focalizadas pueden solaparse con las generales: no sumar sus resultados como si fueran todas distintas. Los seis supervivientes de la campaña anterior de recuperación quedaron detectados tras añadir casos de límites.
+- Las mutaciones son una muestra seleccionada, no cubren toda la interfaz, almacenamiento o exportación; no prueban ausencia de fallos. Cada mutante corre sobre una copia aislada; errores de carga, timeout y suites incompletas no cuentan como detección.
+
+## Navegadores y recuperación
+
+- **23/23 pruebas Playwright** en Chromium 158.0.8127.0 y **23/23** en Chromium 133.0.6943.0, ambos sin interfaz gráfica en Linux, ejecución secuencial. Una ejecución anterior concurrente de Chromium 133 había fallado al crear una página; no se oculta ese timeout.
+- Incluyen copia autocontenida, corrupción, restauración, fallos de cuota, proyecto guardado inválido, dos pestañas con Web Locks, ausencia simulada de OPFS, Web Locks o WebCodecs, cancelación de exportación, y relocalización con deshacer/rehacer y recarga. Importación y vinculación asíncronas rechazan sus resultados cuando cambia el proyecto mientras están pendientes; se probó la concurrencia en navegador.
+- Ventanas de escritorio, tableta y móvil son viewports simulados, no dispositivos físicos. El entorno Linux/Chromium no demuestra compatibilidad Firefox, WebKit/Safari, Windows ni macOS. Un Firefox ESR 60 disponible no arrancó por falta de GTK y además es demasiado antiguo para servir como validación moderna. La matriz CI está configurada, **no ejecutada** en esta sesión.
+
+## Exportaciones y límites de interpretación
+
+- Proyecto sintético combinado a 720p y 30 fps: Chromium 133 exportó **60 segundos**, 40 clips de video VFR VP8/Opus, 60 clips de WAV y texto; el archivo contenía **1.800 paquetes de video**, 1280×720 y duración 60,013 s. Chromium 158 exportó **30 segundos**, 20 clips de video, 30 de audio y texto; 900 paquetes y duración 30,013 s. En ambos se midió brillo en tres posiciones y presencia de tonos de 440 y 660 Hz en tres fragmentos de audio.
+- Son medios sintéticos repetidos, no una muestra representativa de archivos reales ni de códecs. Las mediciones no comprueban sincronía audio/video ni detección de pérdida de calidad profesional. Una pista de video normalmente tiene un paquete por fotograma aquí; no se afirma que esto sea una regla para todos los formatos.
+- También se exportó una imagen estática a 720p: 60 s a 30 fps y 300 s a 1 fps en Chromium 158, y 30 s a 30 fps en Chromium 133; se revisaron duración y brillo central. Los conteos indicados entonces eran esperados por configuración, no un recuento independiente de paquetes.
+- Se corrigió el caso VFR cuyo primer timestamp es positivo. El análisis sigue siendo limitado: faltan sincronización precisa, más medios y códecs, cargas largas variadas y otros dispositivos.
+- El límite de copia de 256 MiB se comprueba con objetos simulados para los extremos; no se ha medido el uso real de memoria al procesar una copia completa de ese tamaño. SHA-256 detecta cambios accidentales pero no es firma ni cifrado. Guardar en el navegador no sustituye a conservar originales y copias externas.
+- La restauración intenta limpiar archivos nuevos si falla; interrupciones de proceso, fallos de limpieza y cambios de almacenamiento pueden dejar huérfanos. No se ha demostrado recuperación transaccional integral ante cualquier cierre. El historial vive en memoria.
+
+## Reproducir
+
+```sh
+npm run build
+npm test
+npm run test:repeat -- 80
+npm run test:repeat -- 80
+npm run test:mutation -- docs/INFORME-MUTACIONES-FASE2-CORE.json core
+npm run test:mutation -- docs/INFORME-MUTACIONES-FASE2-RECUPERACION.json recovery
+npm run test:mutation:backup -- docs/INFORME-FASE2-LIMITES.json
+npm run test:mutation:relink -- docs/INFORME-MUTACIONES-RELOCALIZACION.json
+npx playwright install chromium
+npm run test:e2e -- --workers=1
+# Con el servidor en el puerto 5174; ajustar duración según recursos disponibles:
+REWIND_COMPLEX_SECONDS=60 npm run test:stress:complex
+```
+
+Para otras versiones de Chromium puede indicarse `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`; para otros motores, `REWIND_BROWSER=firefox` o `webkit` tras instalarlos. Los resultados dependerán del sistema, el navegador, los códecs y los recursos disponibles.

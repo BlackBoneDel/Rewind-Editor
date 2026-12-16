@@ -1,0 +1,40 @@
+# Medios sintéticos de prueba
+
+Los archivos de esta carpeta fueron generados para el repositorio; no contienen grabaciones personales.
+
+- `vfr-audio.webm`: muestra VP8/Opus corta de frecuencia de fotogramas variable y tono, usada junto con `tono.wav` (tono de 660 Hz).
+- `sync-flash.webm`: 3 segundos, VP8 320×180/30 fps y Opus 48 kHz; destello blanco y tono de 1 kHz entre los segundos 1,0 y 1,2 de la fuente. El contenedor presenta timestamps iniciales positivos/negativos por la codificación y el pre-skip. Se emplea para comprobar una tolerancia de 50 ms en casos concretos, no para certificar sincronía profesional.
+- `solo-video.webm`: video VP8 sin ninguna pista de audio. Las pruebas lo presentan intencionadamente con MIME `audio/webm` para verificar que no se exporte silenciosamente como si tuviera audio.
+
+Ejemplo de regeneración de los dos últimos con un FFmpeg que incluya `libvpx` y `libopus` (la salida puede variar según versión):
+
+```sh
+ffmpeg -y -f lavfi -i "color=c=black:s=320x180:r=30:d=3,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='gte(t,1)*lt(t,1.2)'" -f lavfi -i "aevalsrc='if(gte(t,1)*lt(t,1.2),0.6*sin(2*PI*1000*t),0)':s=48000:d=3" -c:v libvpx -deadline good -cpu-used 2 -g 30 -b:v 200k -c:a libopus -b:a 96k -shortest tests/fixtures/sync-flash.webm
+ffmpeg -y -f lavfi -i 'color=c=black:s=160x90:r=10:d=1' -an -c:v libvpx -deadline good -cpu-used 2 -b:v 100k tests/fixtures/solo-video.webm
+```
+
+También se incluyen muestras de dos segundos con video `testsrc2` de 320×180/24 fps y tono de 440 Hz a 44,1 kHz: `h264-aac.mp4` (H.264/AAC) y `vp9-vorbis.webm` (VP9/Vorbis). `tono-44100.mp3` contiene un tono de 660 Hz a 44,1 kHz. Fueron generadas con FFmpeg y sus codificadores `libx264`, `aac`, `libvpx-vp9`, `libvorbis` y `libmp3lame`; la reproducción y la decodificación están sujetas al navegador.
+
+```sh
+ffmpeg -y -f lavfi -i 'testsrc2=size=320x180:rate=24:duration=2' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=2' -c:v libx264 -pix_fmt yuv420p -preset fast -g 24 -c:a aac -b:a 96k -movflags +faststart -shortest tests/fixtures/h264-aac.mp4
+ffmpeg -y -f lavfi -i 'testsrc2=size=320x180:rate=24:duration=2' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=2' -c:v libvpx-vp9 -pix_fmt yuv420p -deadline good -cpu-used 3 -b:v 300k -c:a libvorbis -b:a 96k -shortest tests/fixtures/vp9-vorbis.webm
+ffmpeg -y -f lavfi -i 'sine=frequency=660:sample_rate=44100:duration=2' -c:a libmp3lame -b:a 128k tests/fixtures/tono-44100.mp3
+```
+
+- `positive-offset.webm`: VP8/Opus sintético con primera marca de vídeo a 1 s y audio desde aproximadamente 0 s. La prueba compara el brillo con la reproducción nativa en Chromium y comprueba el audio exportado; no generaliza a otros contenedores o navegadores. Ejemplo de generación (FFmpeg con libvpx y libopus):
+
+```sh
+ffmpeg -y -itsoffset 1 -f lavfi -i "color=c=black:s=160x90:r=30:d=2,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='lt(t,0.25)'" -f lavfi -i "aevalsrc='if(gte(t,1)*lt(t,1.25),0.6*sin(2*PI*1000*t),0)':s=48000:d=3" -map 0:v -map 1:a -c:v libvpx -b:v 120k -c:a libopus -shortest -copyts -avoid_negative_ts disabled tests/fixtures/positive-offset.webm
+```
+
+- `vorbis-gap.webm`: VP9/Vorbis sintético de 4 s con tono de 440 Hz, un hueco de aproximadamente 1 s en las marcas de tiempo del audio y tono después del hueco. Se usa para comprobar el tratamiento de discontinuidades, recortes y desplazamientos sin concatenar los paquetes.
+
+```sh
+ffmpeg -y -f lavfi -i 'color=c=white:s=160x90:r=10:d=4' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=4' -filter_complex "[1:a]aselect='not(between(t,1,2))'[a]" -map 0:v -map '[a]' -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libvorbis tests/fixtures/vorbis-gap.webm
+```
+
+- `vorbis-stereo.webm`: VP9/Vorbis estéreo, con tono de 440 Hz en el canal izquierdo y 880 Hz en el derecho. Comprueba que la exportación no mezcle ni invierta los canales.
+
+```sh
+ffmpeg -y -f lavfi -i 'color=c=white:s=160x90:r=10:d=2' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=2' -f lavfi -i 'sine=frequency=880:sample_rate=44100:duration=2' -filter_complex '[1:a][2:a]amerge=inputs=2[a]' -map 0:v -map '[a]' -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libvorbis tests/fixtures/vorbis-stereo.webm
+```

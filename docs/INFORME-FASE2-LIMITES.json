@@ -1,0 +1,94 @@
+{
+  "description": "10 mutaciones independientes sobre backup.ts; solo se ejecutan 20 pruebas focalizadas.",
+  "node": "v22.22.3",
+  "baselineTests": 20,
+  "sourceSha256": "648deca205307313134a0e1a619c0561e0431bb5b05266ce09f36784d105f462",
+  "testSha256": "ca7ed6d594186727d782198a6f9921fa36525fba35a16576b344b1d5b72f3568",
+  "counts": {
+    "killed": 10,
+    "survived": 0,
+    "invalid": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "name": "cabecera exacta",
+      "oldText": "header.byteLength>MAX_HEADER",
+      "newText": "header.byteLength>=MAX_HEADER",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 2,
+      "name": "suma del prefijo",
+      "oldText": "MAGIC.length+4+header.byteLength+total",
+      "newText": "MAGIC.length-4+header.byteLength+total",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 3,
+      "name": "tamaño total exacto",
+      "oldText": "header.byteLength+total>MAX_BACKUP_BYTES",
+      "newText": "header.byteLength+total>=MAX_BACKUP_BYTES",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 4,
+      "name": "prefijo truncado",
+      "oldText": "blob.size<MAGIC.length+4",
+      "newText": "blob.size<MAGIC.length-4",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 5,
+      "name": "límite de cabecera",
+      "oldText": "size>MAX_HEADER || size>blob.size-prefix.length",
+      "newText": "size>MAX_HEADER && size>blob.size-prefix.length",
+      "outcome": "killed",
+      "failedTests": 2
+    },
+    {
+      "id": 6,
+      "name": "bytes disponibles",
+      "oldText": "size>blob.size-prefix.length",
+      "newText": "size>blob.size+prefix.length",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 7,
+      "name": "límite de archivo",
+      "oldText": "blob.size>MAX_BACKUP_BYTES",
+      "newText": "blob.size<MAX_BACKUP_BYTES",
+      "outcome": "killed",
+      "failedTests": 13
+    },
+    {
+      "id": 8,
+      "name": "cabecera vacía",
+      "oldText": "size===0 || size>MAX_HEADER",
+      "newText": "size!==0 || size>MAX_HEADER",
+      "outcome": "killed",
+      "failedTests": 7
+    },
+    {
+      "id": 9,
+      "name": "proyecto del manifiesto",
+      "oldText": "!projectValid(h.project)",
+      "newText": "false",
+      "outcome": "killed",
+      "failedTests": 1
+    },
+    {
+      "id": 10,
+      "name": "huella SHA",
+      "oldText": "!/^[0-9a-f]{64}$/.test(entry.sha256)",
+      "newText": "false",
+      "outcome": "killed",
+      "failedTests": 1
+    }
+  ]
+}

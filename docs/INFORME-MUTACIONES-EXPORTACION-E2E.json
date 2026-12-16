@@ -1,0 +1,40 @@
+{
+  "description": "Mutaciones E2E de export.ts, con Chromium y Vite en copia temporal; no cubre todo el exportador.",
+  "node": "v22.22.3",
+  "sourceSha256": "e67341dee1627c292c864e960b7333064183468be13a6eb8afa1d9f7e5e860da",
+  "testsSha256": {
+    "tests/e2e/invalid-audio.spec.ts": "c23c9f3950c9566d0da7ac875db521ac4440af65fd2faa0e072039a04d2f5d0d",
+    "tests/e2e/sync.spec.ts": "ce81a99e491746a8fe8ea629ffb81b781c878267215b3e72ef0039dccaf578b1"
+  },
+  "baseline": [
+    {
+      "file": "tests/e2e/invalid-audio.spec.ts",
+      "grep": "no exporta silenciosamente",
+      "passed": 1
+    },
+    {
+      "file": "tests/e2e/sync.spec.ts",
+      "grep": "sin recorte",
+      "passed": 1
+    }
+  ],
+  "counts": {
+    "killed": 3,
+    "survived": 0,
+    "invalid": 0
+  },
+  "results": [
+    {
+      "name": "rechazo de audio inexistente",
+      "outcome": "killed"
+    },
+    {
+      "name": "desplazar audio 200 ms",
+      "outcome": "killed"
+    },
+    {
+      "name": "adelantar video 200 ms",
+      "outcome": "killed"
+    }
+  ]
+}
