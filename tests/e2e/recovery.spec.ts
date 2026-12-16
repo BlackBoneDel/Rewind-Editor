@@ -157,3 +157,26 @@ test('no restaura una copia cuando el proyecto almacenado está protegido',async
   await page.locator('input[accept^=".rewindpack"]').setInputFiles((await download.path())!);
   await expect(page.getByRole('status')).toContainText('almacenamiento del proyecto esté protegido');
 });
+
+for(const corruption of ['huella contradictoria','recurso desvinculado'] as const){
+ test(`rechaza ${corruption} en la copia sin escribir medios ni reemplazar el proyecto`,async({page})=>{
+  await page.goto('/');await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
+  await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toBeVisible();
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar copia completa'}).click()]);
+  const stream=await download.createReadStream(),chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));
+  const raw=Buffer.concat(chunks),length=raw.readUInt32LE(8),header=JSON.parse(raw.subarray(12,12+length).toString('utf8'));
+  header.project.name='No aplicar';const imported=header.project.assets.find((a:{name:string})=>a.name==='coast.jpg');expect(imported).toBeTruthy();
+  if(corruption==='huella contradictoria')imported.sha256='0'.repeat(64);else imported.unlinked=true;
+  const encoded=Buffer.from(JSON.stringify(header)),len=Buffer.alloc(4);len.writeUInt32LE(encoded.length);const damaged=Buffer.concat([raw.subarray(0,8),len,encoded,raw.subarray(12+length)]);
+  const storedAssets=()=>page.evaluate(async()=>{
+   const idb=await new Promise<IDBValidKey[]>((resolve,reject)=>{const request=indexedDB.open('rewind-editor',1);request.onsuccess=()=>{const db=request.result,tx=db.transaction('assets'),keys=tx.objectStore('assets').getAllKeys();tx.oncomplete=()=>{db.close();resolve(keys.result);};tx.onabort=()=>{db.close();reject(tx.error);};};request.onerror=()=>reject(request.error);});
+   const opfs:string[]=[];if(typeof navigator.storage?.getDirectory==='function'){try{const root=await navigator.storage.getDirectory(),dir=await root.getDirectoryHandle('assets');for await(const [key] of dir.entries())opfs.push(key);}catch(error){if(!(error instanceof DOMException&&error.name==='NotFoundError'))throw error;}}
+   return {idb:idb.map(String).sort(),opfs:opfs.sort()};
+  });
+  const before=await storedAssets();
+  await page.locator('input[accept^=".rewindpack"]').setInputFiles({name:'contradictoria.rewindpack',mimeType:'application/octet-stream',buffer:damaged});
+  await expect(page.getByRole('status')).toContainText('referencia');await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).not.toHaveValue('No aplicar');expect(await storedAssets()).toEqual(before);
+  await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).not.toHaveValue('No aplicar');await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toBeVisible();
+ });
+}

@@ -12,13 +12,17 @@ const failure = (reason:string) => new Error(`Copia de seguridad: ${reason}`);
 /** Todos los medios deben estar disponibles. Calcula integridad antes de ofrecer la descarga. */
 export async function createBackup(project:Project, files:Map<string,Blob>):Promise<Blob> {
   if(!projectValid(project))throw failure('el proyecto no es válido.');
+  // El hashing cede el control: congelar proyecto y referencias antes de la primera espera.
+  const snapshot=structuredClone(project), sources=new Map(files);
   const entries:Entry[]=[], media:Blob[]=[];let total=0;
-  for(const asset of project.assets){
-    const file=files.get(asset.id);if(!file)throw failure(`falta el archivo ${asset.name}; vuelve a vincularlo.`);
+  for(const asset of snapshot.assets){
+    const file=sources.get(asset.id);if(asset.unlinked || !file)throw failure(`falta el archivo ${asset.name}; vuelve a vincularlo.`);
     total+=file.size;if(total>MAX_BACKUP_BYTES)throw failure('el tamaño supera el límite de 256 MiB.');
-    media.push(file);entries.push({id:asset.id,size:file.size,sha256:await digest(file)});
+    const sha256=await digest(file);
+    if(asset.sha256!==undefined && asset.sha256!==sha256)throw failure(`la huella de ${asset.name} no coincide; vuelve a vincular el archivo correcto.`);
+    media.push(file);entries.push({id:asset.id,size:file.size,sha256});
   }
-  const header=new TextEncoder().encode(JSON.stringify({version:1,project,entries} satisfies Header));
+  const header=new TextEncoder().encode(JSON.stringify({version:1,project:snapshot,entries} satisfies Header));
   if(header.byteLength>MAX_HEADER || MAGIC.length+4+header.byteLength+total>MAX_BACKUP_BYTES)throw failure('el tamaño supera el límite de 256 MiB.');
   const length=new Uint8Array(4);new DataView(length.buffer).setUint32(0,header.byteLength,true);
   return new Blob([MAGIC,length,header,...media],{type:'application/octet-stream'});
@@ -41,7 +45,9 @@ export async function readBackup(blob:Blob):Promise<{project:Project;files:Map<s
   const files=new Map<string,Blob>();let pos=prefix.length+size;
   for(const entry of h.entries){
     if(!entry || typeof entry.id!=='string' || files.has(entry.id) || !assetsById.has(entry.id) || !Number.isSafeInteger(entry.size) || entry.size<0 || !/^[0-9a-f]{64}$/.test(entry.sha256) || entry.size>blob.size-pos)throw failure('índice de medios inválido.');
-    const asset=assetsById.get(entry.id)!;const file=blob.slice(pos,pos+entry.size,asset.mime);pos+=entry.size;
+    const asset=assetsById.get(entry.id)!;
+    if(asset.unlinked || (asset.sha256!==undefined && asset.sha256!==entry.sha256))throw failure(`la referencia de ${asset.name} no coincide con el archivo de la copia.`);
+    const file=blob.slice(pos,pos+entry.size,asset.mime);pos+=entry.size;
     if(await digest(file)!==entry.sha256)throw failure(`el archivo ${asset.name} está dañado.`);
     files.set(entry.id,file);
   }
