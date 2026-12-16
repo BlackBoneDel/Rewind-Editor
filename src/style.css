@@ -38,3 +38,4 @@
 .preview-text-button{cursor:grab;touch-action:none;user-select:none}.preview-text-button:active{cursor:grabbing}
 .transition-ready{margin:16px 0 4px;color:#c7eda6;font-size:12px;font-weight:700}.library-tabs button{font-size:8px}
 .timeline-scroll.is-panning{touch-action:none;cursor:grab}.timeline-scroll.is-panning *{cursor:grab!important}.timeline-scroll.is-panning:active,.timeline-scroll.is-panning:active *{cursor:grabbing!important}
+.preview-text.preview-text-bubble{white-space:pre;overflow:hidden;border-radius:.55em;padding:.2em .35em;font-family:sans-serif}.preview-text-editor.preview-text-bubble{overflow:auto}.bubble-toggle{display:flex;align-items:center;gap:7px;margin:12px 0;color:#cdd7ce;font-size:11px}.bubble-toggle input{accent-color:#bce787}
