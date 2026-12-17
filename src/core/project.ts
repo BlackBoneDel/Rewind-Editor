@@ -52,7 +52,7 @@ export function projectValid(value: unknown): value is Project {
       const keys=c.keyframes?.[prop];if(keys===undefined)return true;if(!Array.isArray(keys))return false;
       // every omite huecos: una matriz dispersa no debe llegar al interpolador.
       for(let i=0;i<keys.length;i++){
-        const key=keys[i];if(!key || !isFiniteNumber(key.at) || key.at<0 || !isFiniteNumber(key.value) || (prop==='scale'&&key.value<=0) || (prop==='opacity'&&(key.value<0||key.value>1)) || (i>0&&keys[i-1].at>=key.at))return false;
+        const key=keys[i];if(!key || !isFiniteNumber(key.at) || key.at<0 || !isFiniteNumber(key.value) || (prop==='scale'&&key.value<=0) || ((prop==='opacity'||prop==='volume')&&(key.value<0||key.value>1)) || (i>0&&keys[i-1].at>=key.at))return false;
       }
       return true;
     });
