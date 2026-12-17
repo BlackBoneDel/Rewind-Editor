@@ -7,6 +7,8 @@ export type KeyframeMap = Partial<Record<AnimatedProperty, Keyframe[]>>;
 export const ANIMATED_PROPERTIES: AnimatedProperty[] = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume'];
 const EPSILON = 1e-7;
 const validValue = (property: AnimatedProperty, value: number) => Number.isFinite(value) && (property !== 'scale' || value > 0) && ((property !== 'opacity' && property !== 'volume') || (value >= 0 && value <= 1));
+/** La tolerancia identifica una sola clave: no debe borrar vecinas importadas muy próximas. */
+function nearestKeyIndex(keys:readonly Keyframe[],at:number):number {let found=-1,best=EPSILON;for(let i=0;i<keys.length;i++){const distance=Math.abs(keys[i].at-at);if(distance<best){found=i;best=distance;if(distance===0)break;}}return found;}
 
 export function contentTime(clip: Clip, timelineTime: number): number {
   return clip.offset + Math.max(0, Math.min(clip.duration, timelineTime - clip.start));
@@ -30,20 +32,27 @@ export function resolveClipAt(clip: Clip, timelineTime: number): Clip {
 export function keyAt(clip: Clip, property: AnimatedProperty, timelineTime: number): Keyframe | undefined {
   if (!Number.isFinite(timelineTime) || timelineTime < clip.start-EPSILON || timelineTime > clip.start+clip.duration+EPSILON) return undefined;
   const at = contentTime(clip, timelineTime);
-  return clip.keyframes?.[property]?.find(key => Math.abs(key.at - at) < EPSILON);
+  const keys=clip.keyframes?.[property]??[],index=nearestKeyIndex(keys,at);return index<0?undefined:keys[index];
+}
+/** Devuelve null si la precisión de la línea impide seleccionar esta clave sin elegir otra. */
+export function keyTimelinePosition(clip:Clip,property:AnimatedProperty,key:Keyframe):number|null {
+ if(key.at<clip.offset||key.at>clip.offset+clip.duration)return null;
+ const time=clip.start+(key.at-clip.offset);
+ return Number.isFinite(time)&&keyAt(clip,property,time)?.at===key.at?time:null;
 }
 export function setKeyframe(project: Project, id: string, property: AnimatedProperty, timelineTime: number, value?: number): Project {
   const clip = project.clips.find(c => c.id === id);
   if (!clip || !ANIMATED_PROPERTIES.includes(property) || !Number.isFinite(timelineTime) || (value !== undefined && !validValue(property,value)) || project.tracks.find(t => t.id === clip.trackId)?.locked || timelineTime < clip.start - EPSILON || timelineTime > clip.start + clip.duration + EPSILON) return project;
   const at = contentTime(clip, timelineTime);
-  const keys = [...(clip.keyframes?.[property] || []).filter(key => Math.abs(key.at - at) >= EPSILON), { at, value: value ?? animatedValue(clip, property, timelineTime) }].sort((a,b) => a.at - b.at);
+  const existing=clip.keyframes?.[property]??[],index=nearestKeyIndex(existing,at),position=index<0?at:existing[index].at;
+  const keys = [...existing.filter((_,i)=>i!==index), { at:position, value: value ?? animatedValue(clip, property, timelineTime) }].sort((a,b) => a.at - b.at);
   return { ...project, clips: project.clips.map(c => c.id === id ? { ...c, keyframes: { ...c.keyframes, [property]: keys } } : c) };
 }
 export function removeKeyframe(project: Project, id: string, property: AnimatedProperty, timelineTime: number): Project {
   const clip = project.clips.find(c => c.id === id);
   if (!clip || project.tracks.find(t => t.id === clip.trackId)?.locked || !keyAt(clip,property,timelineTime)) return project;
   const at = contentTime(clip,timelineTime);
-  const keys = clip.keyframes![property]!.filter(key => Math.abs(key.at-at) >= EPSILON);
+  const existing=clip.keyframes![property]!,index=nearestKeyIndex(existing,at),keys=existing.filter((_,i)=>i!==index);
   return { ...project, clips: project.clips.map(c => c.id === id ? { ...c, keyframes: { ...c.keyframes, [property]: keys } } : c) };
 }
 /** Fundido lineal ajustable, limitado a media duración sin sustituir claves existentes. */

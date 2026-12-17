@@ -1,6 +1,6 @@
 import { describe,it,expect } from 'vitest';
 import { demoProject, projectValid, splitClip } from './project';
-import { animatedValue, changeAnimated, keyAt, removeKeyframe, resolveClipAt, setKeyframe } from './animation';
+import { animatedValue, changeAnimated, keyAt, keyTimelinePosition, removeKeyframe, resolveClipAt, setKeyframe } from './animation';
 import { trimLeft } from './timeline';
 
 describe('keyframes',()=>{
@@ -58,3 +58,12 @@ it('no elimina claves de una pista bloqueada aunque otra esté desbloqueada',()=
 it('admite una clave en el límite de tolerancia temporal',()=>{
   const p=demoProject();const n=setKeyframe(p,'demo-clip','x',8+1e-7,7);expect(n).not.toBe(p);expect(keyAt(n.clips[0],'x',8)?.value).toBe(7);
 });
+
+it('edita y elimina solo la clave más cercana cuando hay vecinas dentro de la tolerancia',()=>{
+ const p=demoProject();p.clips[0].keyframes={opacity:[{at:1,value:.1},{at:1.00000005,value:.4},{at:1.00000009,value:.9}]};
+ expect(keyAt(p.clips[0],'opacity',1.00000005)?.value).toBe(.4);
+ const edited=setKeyframe(p,'demo-clip','opacity',1.00000005,.7);expect(edited.clips[0].keyframes?.opacity).toEqual([{at:1,value:.1},{at:1.00000005,value:.7},{at:1.00000009,value:.9}]);
+ const removed=removeKeyframe(edited,'demo-clip','opacity',1.00000005);expect(removed.clips[0].keyframes?.opacity).toEqual([{at:1,value:.1},{at:1.00000009,value:.9}]);
+});
+it('conserva el instante exacto de una clave al editar cerca de ella',()=>{const p=demoProject();p.clips[0].keyframes={x:[{at:.37,value:3}]};const n=setKeyframe(p,'demo-clip','x',.37000000001,7);expect(n.clips[0].keyframes?.x).toEqual([{at:.37,value:7}]);});
+it('no navega a otra clave si el tiempo de la línea pierde precisión',()=>{const p=demoProject(),c=p.clips[0];c.start=80000;c.offset=0;c.keyframes={opacity:[{at:1,value:.2},{at:1+1e-12,value:.8}]};expect(keyTimelinePosition(c,'opacity',c.keyframes.opacity![0])).toBe(80001);expect(keyTimelinePosition(c,'opacity',c.keyframes.opacity![1])).toBeNull();});
