@@ -7,7 +7,7 @@ export function acquireEditorLock(manager:LockManager|undefined):Promise<EditorL
     const decide=(value:EditorLock)=>{if(!settled){settled=true;resolve(value);}};
     const hold=new Promise<void>(release=>{releaseHold=release;});
     const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),500);
+    const timeout=setTimeout(()=>controller.abort(),3000);
     try {
       void manager.request('rewind-editor-writer',{mode:'exclusive',signal:controller.signal},lock=>{
         clearTimeout(timeout);

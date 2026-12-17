@@ -56,3 +56,6 @@ Una clave puede tener `easing`: `linear`, `ease-in`, `ease-out` o `ease-in-out`,
 - `replaceClipMedia` cambia solo el recurso y el nombre del clip; exige mismo tipo, pista desbloqueada y duración suficiente para recortes de audio/vídeo. El editor además comprueba que los bytes estén disponibles. Las claves siguen en tiempo de fuente.
 
 - SRT: `src/core/subtitles.ts` importa UTF-8 a una pista nueva en una operación y exporta texto/tiempos de una pista sin estilo; límites 2 MiB/2000 entradas.
+
+- La importación directa (botón o soltar sobre la línea de tiempo) guarda primero los bytes e inserta cada medio al final de una pista compatible desbloqueada. Si no cabe, lo conserva en la biblioteca e informa; importar desde la biblioteca por defecto no inserta clips. `normalizeMediaFile` solo infiere MIME genérico por extensión y no garantiza decodificación.
+- `exportVideoSize` calcula el mismo ancho par que ve el usuario y usa WebM. La prueba `export-truth.spec.ts` inspecciona paquetes reales para FPS y dimensiones; 4K es optativo por coste. La codificación es con pérdida y depende del navegador.
