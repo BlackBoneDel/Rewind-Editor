@@ -2,7 +2,7 @@ import { ALL_FORMATS, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarg
 import type { Project, Clip } from '../core/project';
 import { activeAt, durationOf } from '../core/project';
 import { resolveClipAt } from '../core/animation';
-import { wipeRect } from '../core/wipe';
+import { wipeShape } from '../core/wipe';
 import { adjustmentsOf, filterString, hasAdjustments } from '../core/effects';
 import { runCooperatingJobs } from './jobs';
 import { prepareCodecSubsystem } from './codec-preflight';
@@ -44,7 +44,7 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
     const draw = async (original:Clip,t:number,jobSignal:AbortSignal) => {
       const c=resolveClipAt(original,t);
       ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,c.opacity)); ctx.translate(width/2+c.x*width/project.width,height/2+c.y*height/project.height); ctx.rotate(c.rotation*Math.PI/180); ctx.scale(c.scale,c.scale);
-      const reveal=wipeRect(c,t);if(reveal){ctx.beginPath();ctx.rect(-width/2+reveal.x*width,-height/2+reveal.y*height,reveal.width*width,reveal.height*height);ctx.clip();}
+      const reveal=wipeShape(c,t);if(reveal){ctx.beginPath();if(reveal.type==='rect'){const r=reveal.rect;ctx.rect(-width/2+r.x*width,-height/2+r.y*height,r.width*width,r.height*height);}else if(reveal.type==='ellipse'){ctx.ellipse(-width/2+reveal.x*width,-height/2+reveal.y*height,reveal.radius*width,reveal.radius*height,0,0,2*Math.PI);}else{reveal.points.forEach((point,i)=>{const x=-width/2+point.x*width,y=-height/2+point.y*height;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();}ctx.clip();}
       if(c.kind==='text') {
         const fontSize=(c.fontSize || 54)*height/project.height,lines=(c.text || '').split('\n');
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${fontSize}px sans-serif`;
