@@ -1,0 +1,8 @@
+import {describe,expect,it} from 'vitest';
+import {replaceClipMedia} from './replace-clip-media';
+import {demoProject,projectValid} from './project';
+describe('sustitución de recurso de clip',()=>{
+ it('cambia solo un clip y conserva recorte y animación',()=>{const p=demoProject();p.assets.push({...p.assets[0],id:'nueva',name:'Nueva imagen'});p.clips[0].offset=2;p.clips[0].cropX=30;p.clips[0].keyframes={opacity:[{at:0,value:.5}]};const n=replaceClipMedia(p,'demo-clip','nueva');expect(n.clips[0]).toMatchObject({assetId:'nueva',name:'Nueva imagen',offset:2,cropX:30,keyframes:p.clips[0].keyframes});expect(p.clips[0].assetId).toBe('demo-coast');expect(n.clips[1]).toBe(p.clips[1]);expect(projectValid(n)).toBe(true);});
+ it('rechaza recurso del tipo incorrecto, no vinculado o pista bloqueada',()=>{const p=demoProject();p.assets.push({...p.assets[0],id:'nueva',unlinked:true});expect(replaceClipMedia(p,'demo-clip','nueva')).toBe(p);p.assets[1].unlinked=false;p.assets[1].kind='video';expect(replaceClipMedia(p,'demo-clip','nueva')).toBe(p);p.assets[1].kind='image';p.tracks.find(t=>t.id==='video-1')!.locked=true;expect(replaceClipMedia(p,'demo-clip','nueva')).toBe(p);expect(replaceClipMedia(p,'demo-title','nueva')).toBe(p);});
+ it('exige duración suficiente para el recorte de audio/video',()=>{const p=demoProject();p.clips[0].kind='video';p.assets[0].kind='video';p.clips[0].offset=2;p.clips[0].duration=4;p.assets.push({...p.assets[0],id:'corto',duration:5.99},{...p.assets[0],id:'exacto',duration:6});expect(replaceClipMedia(p,'demo-clip','corto')).toBe(p);expect(replaceClipMedia(p,'demo-clip','exacto').clips[0].assetId).toBe('exacto');});
+});

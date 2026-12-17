@@ -1,12 +1,10 @@
 import { ALL_FORMATS, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, Output, QUALITY_HIGH, StreamTarget, WebMOutputFormat, canEncodeAudio, canEncodeVideo } from 'mediabunny';
-import type { Project, Clip } from '../core/project';
+import type { Project } from '../core/project';
 import { activeAt } from '../core/project';
 import { resolveExportRange, type ExportRange } from '../core/export-range';
-import { animatedValue, resolveClipAt } from '../core/animation';
-import { mediaGeometry } from '../core/media-fit';
-import { wipeShape } from '../core/wipe';
+import { animatedValue } from '../core/animation';
 import { visualClipsInPaintOrder } from '../core/clip-order';
-import { adjustmentsOf, filterString, hasAdjustments } from '../core/effects';
+import { drawVisualClip } from './render-frame';
 import { runCooperatingJobs } from './jobs';
 import { prepareCodecSubsystem } from './codec-preflight';
 import { checkAudioCodec, chooseVideoCodec } from './codec-query';
@@ -45,28 +43,8 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
     // Fijar el orden visual una vez para todos los fotogramas.
     const hiddenTracks=new Set(project.tracks.filter(track=>track.hidden).map(track=>track.id));
     const visualClips=visualClipsInPaintOrder(project).filter(clip=>!hiddenTracks.has(clip.trackId));
-    const draw = async (original:Clip,t:number,jobSignal:AbortSignal) => {
-      const c=resolveClipAt(original,t);
-      ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,c.opacity)); ctx.translate(width/2+c.x*width/project.width,height/2+c.y*height/project.height); ctx.rotate(c.rotation*Math.PI/180); ctx.scale(c.scale,c.scale); if(c.kind==='image'||c.kind==='video')ctx.scale(c.flipX?-1:1,c.flipY?-1:1);
-      const reveal=wipeShape(c,t);if(reveal){ctx.beginPath();if(reveal.type==='rect'){const r=reveal.rect;ctx.rect(-width/2+r.x*width,-height/2+r.y*height,r.width*width,r.height*height);}else if(reveal.type==='ellipse'){ctx.ellipse(-width/2+reveal.x*width,-height/2+reveal.y*height,reveal.radius*width,reveal.radius*height,0,0,2*Math.PI);}else{reveal.points.forEach((point,i)=>{const x=-width/2+point.x*width,y=-height/2+point.y*height;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();}ctx.clip();}
-      if(c.kind==='text') {
-        const fontSize=(c.fontSize || 54)*height/project.height,lines=(c.text || '').split('\n');
-        ctx.textAlign=c.textAlign??'center';ctx.textBaseline='middle';ctx.font=`${c.italic?'italic ':''}${c.fontWeight??700} ${fontSize}px sans-serif`;
-        if(c.bubbleColor){
-          const boxWidth=width*(c.bubbleWidth??70)/100,boxHeight=fontSize*(lines.length*1.15+.4),r=Math.min(fontSize*.55,boxWidth/2,boxHeight/2),x=-boxWidth/2,y=-boxHeight/2;
-          ctx.fillStyle=c.bubbleColor;ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+boxWidth-r,y);ctx.quadraticCurveTo(x+boxWidth,y,x+boxWidth,y+r);ctx.lineTo(x+boxWidth,y+boxHeight-r);ctx.quadraticCurveTo(x+boxWidth,y+boxHeight,x+boxWidth-r,y+boxHeight);ctx.lineTo(x+r,y+boxHeight);ctx.quadraticCurveTo(x,y+boxHeight,x,y+boxHeight-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();ctx.fill();
-          ctx.save();ctx.beginPath();ctx.rect(x+fontSize*.35,y,Math.max(0,boxWidth-fontSize*.7),boxHeight);ctx.clip();
-        }
-        if(!c.bubbleColor){ctx.save();ctx.beginPath();const textHeight=fontSize*1.15*lines.length;ctx.rect(-width*.45,-textHeight/2,width*.9,textHeight);ctx.clip();}
-        ctx.fillStyle=c.color || '#ffffff';ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=8;
-        const textHalf=c.bubbleColor?Math.max(0,width*(c.bubbleWidth??70)/200-fontSize*.35):width*.45;const textX=c.textAlign==='left'?-textHalf:c.textAlign==='right'?textHalf:0;
-        for(let i=0;i<lines.length;i++){const y=(i-(lines.length-1)/2)*fontSize*1.15;ctx.fillText(lines[i],textX,y);}
-        ctx.restore();
-      }
-      else if(c.assetId) { if(hasAdjustments(c) && !('filter' in ctx))throw new Error('Este navegador no permite exportar los ajustes de color.'); if('filter' in ctx)ctx.filter=filterString(adjustmentsOf(c),width/project.width); const source=c.kind==='image' ? images.get(c.assetId) : (await withDeadline(()=>videoSinks.get(c.assetId!)!.getCanvas(Math.max(videoStarts.get(c.assetId!)??0,c.offset+t-c.start)),jobSignal,15000,'La decodificación de vídeo'))?.canvas; if(!source)throw new Error(`No se pudo obtener un frame de ${c.name} en ${t.toFixed(2)} s.`); const geometry=mediaGeometry(source.width,source.height,width,height,c.fit??'contain',c.cropX??50,c.cropY??50);if(!geometry)throw new Error(`Las dimensiones de ${c.name} no son válidas.`);const {sx,sy,sw,sh,dx,dy,dw,dh}=geometry;ctx.drawImage(source,sx,sy,sw,sh,dx,dy,dw,dh); }
-      ctx.restore();
-    };
-    const videoJob=async(jobSignal:AbortSignal)=>{const n=Math.ceil(duration*fps); for(let i=0;i<n;i++){ if(jobSignal.aborted) throw new DOMException('Cancelado','AbortError'); const t=rangeStart+i/fps; ctx.fillStyle=project.background??'#000000';ctx.fillRect(0,0,width,height); for(const clip of visualClips)if(activeAt(clip,t))await draw(clip,t,jobSignal); await videoSource.add(i/fps,Math.min(1/fps,duration-i/fps)); onProgress((i+1)/n); } videoSource.close(); };
+    const renderContext={ctx,width,height,project,videoSinks,videoStarts,images};
+    const videoJob=async(jobSignal:AbortSignal)=>{const n=Math.ceil(duration*fps); for(let i=0;i<n;i++){ if(jobSignal.aborted) throw new DOMException('Cancelado','AbortError'); const t=rangeStart+i/fps; ctx.fillStyle=project.background??'#000000';ctx.fillRect(0,0,width,height); for(const clip of visualClips)if(activeAt(clip,t))await drawVisualClip(renderContext,clip,t,jobSignal); await videoSource.add(i/fps,Math.min(1/fps,duration-i/fps)); onProgress((i+1)/n); } videoSource.close(); };
     const audioJob=async(jobSignal:AbortSignal)=>{ if(!audioSource) return; const rate=48000, block=48000; const streams=audible.map(c=>({ clip:c, iter:new LazyAudioStream(()=>{const blob=files.get(c.assetId!),ready=blob&&preparedAudio?.get(blob);const from=c.offset+Math.max(0,rangeStart-c.start),to=c.offset+Math.min(c.duration,rangeEnd-c.start);return ready?preparedAudioRange(ready,from,to):audioTracks.get(c.assetId!)!.buffers(from,to);}), current:null as Awaited<ReturnType<AudioBufferSink['getBuffer']>> })); try { for(let pos=0;pos<Math.ceil(duration*rate);pos+=block){ if(jobSignal.aborted) throw new DOMException('Cancelado','AbortError'); const length=Math.min(block,Math.ceil(duration*rate)-pos); const out=new AudioBuffer({length,numberOfChannels:2,sampleRate:rate}); for(const stream of streams){ const c=stream.clip; const from=Math.max(pos/rate,c.start-rangeStart), to=Math.min((pos+length)/rate,c.start+c.duration-rangeStart); if(to<=from)continue; while(true){ if(!stream.current){ const next=await withDeadline(()=>stream.iter.next(),jobSignal,15000,'La decodificación de audio'); if(next.done)break; stream.current=next.value; } const sample=stream.current; const sampleStart=c.start + sample.timestamp-c.offset-rangeStart, sampleEnd=sampleStart+sample.duration; if(sampleEnd<=from){stream.current=null;continue;} if(sampleStart>=to)break; const a=Math.max(from,sampleStart),b=Math.min(to,sampleEnd); for(let ch=0;ch<2;ch++){const dest=out.getChannelData(ch), src=sample.buffer.getChannelData(Math.min(ch,sample.buffer.numberOfChannels-1)); const begin=Math.max(0,Math.ceil(a*rate-pos)), end=Math.min(length,Math.ceil(b*rate-pos)); for(let i=begin;i<end;i++){const srcIndex=Math.floor((pos/rate+i/rate-sampleStart)*sample.buffer.sampleRate); if(srcIndex>=0 && srcIndex<src.length)dest[i]+=src[srcIndex]*(c.keyframes?.volume?.length?animatedValue(c,'volume',rangeStart+(pos+i)/rate):c.volume); }} if(sampleEnd<=to+1e-9)stream.current=null; else break; } if(c.start+c.duration-rangeStart<=(pos+length)/rate){stream.current=null;await withDeadline(()=>stream.iter.close(),jobSignal,1000,'La limpieza del audio');} } await audioSource.add(out); } audioSource.close(); } finally { await Promise.allSettled(streams.map(s=>withDeadline(()=>s.iter.close(),undefined,1000,'La limpieza del audio'))); } };
     try { await runCooperatingJobs(signal,[videoJob,audioJob]); await output.finalize(); } catch(e){ await output.cancel().catch(()=>{}); throw e; }
     if(target instanceof BufferTarget){if(!target.buffer)throw new Error('No se pudo finalizar el archivo.');return new Blob([target.buffer],{type:'video/webm'});} return null;
