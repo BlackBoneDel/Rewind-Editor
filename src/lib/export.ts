@@ -2,6 +2,7 @@ import { ALL_FORMATS, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarg
 import type { Project, Clip } from '../core/project';
 import { activeAt, durationOf } from '../core/project';
 import { animatedValue, resolveClipAt } from '../core/animation';
+import { mediaGeometry } from '../core/media-fit';
 import { wipeShape } from '../core/wipe';
 import { visualClipsInPaintOrder } from '../core/clip-order';
 import { adjustmentsOf, filterString, hasAdjustments } from '../core/effects';
@@ -59,7 +60,7 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
         for(let i=0;i<lines.length;i++){const y=(i-(lines.length-1)/2)*fontSize*1.15;ctx.fillText(lines[i],0,y);}
         ctx.restore();
       }
-      else if(c.assetId) { if(hasAdjustments(c) && !('filter' in ctx))throw new Error('Este navegador no permite exportar los ajustes de color.'); if('filter' in ctx)ctx.filter=filterString(adjustmentsOf(c),width/project.width); const source=c.kind==='image' ? images.get(c.assetId) : (await withDeadline(()=>videoSinks.get(c.assetId!)!.getCanvas(Math.max(videoStarts.get(c.assetId!)??0,c.offset+t-c.start)),jobSignal,15000,'La decodificación de vídeo'))?.canvas; if(!source)throw new Error(`No se pudo obtener un frame de ${c.name} en ${t.toFixed(2)} s.`); const sw=source.width, sh=source.height; const scale=Math.min(width/sw,height/sh); ctx.drawImage(source,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale); }
+      else if(c.assetId) { if(hasAdjustments(c) && !('filter' in ctx))throw new Error('Este navegador no permite exportar los ajustes de color.'); if('filter' in ctx)ctx.filter=filterString(adjustmentsOf(c),width/project.width); const source=c.kind==='image' ? images.get(c.assetId) : (await withDeadline(()=>videoSinks.get(c.assetId!)!.getCanvas(Math.max(videoStarts.get(c.assetId!)??0,c.offset+t-c.start)),jobSignal,15000,'La decodificación de vídeo'))?.canvas; if(!source)throw new Error(`No se pudo obtener un frame de ${c.name} en ${t.toFixed(2)} s.`); const geometry=mediaGeometry(source.width,source.height,width,height,c.fit??'contain');if(!geometry)throw new Error(`Las dimensiones de ${c.name} no son válidas.`);const {sx,sy,sw,sh,dx,dy,dw,dh}=geometry;ctx.drawImage(source,sx,sy,sw,sh,dx,dy,dw,dh); }
       ctx.restore();
     };
     const videoJob=async(jobSignal:AbortSignal)=>{const n=Math.ceil(duration*fps); for(let i=0;i<n;i++){ if(jobSignal.aborted) throw new DOMException('Cancelado','AbortError'); const t=i/fps; ctx.fillStyle='#000';ctx.fillRect(0,0,width,height); for(const clip of visualClips)if(activeAt(clip,t))await draw(clip,t,jobSignal); await videoSource.add(t,Math.min(1/fps,duration-t)); onProgress((i+1)/n); } videoSource.close(); };
