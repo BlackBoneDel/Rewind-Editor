@@ -59,3 +59,6 @@
 .project-background{display:flex;align-items:center;gap:5px;color:#aeb5c2;font-size:11px}.project-background input{width:24px;height:22px;padding:1px;border:1px solid #404752;border-radius:4px;background:#252b34;cursor:pointer}.project-background input:disabled{opacity:.35;cursor:not-allowed}
 .marker-select{display:flex;align-items:center;gap:4px;color:#aeb5c2;font-size:11px}.marker-select select{max-width:130px;background:#252b34;color:#e2e5e7;border:1px solid #404752;border-radius:4px;padding:3px}.timeline-marker{position:absolute;top:12px;transform:translateX(-50%);z-index:4;padding:0;border:0;background:none;color:#f4c969;line-height:1;font-size:12px}
 .timeline-tools{min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}.timeline-tools>*{flex-shrink:0}
+.range-export-toggle{display:flex;align-items:center;gap:8px;margin:12px 0}.range-export-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.range-export-fields p{grid-column:1/-1}
+.range-export-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.range-export-presets button{padding:6px 8px;border:1px solid #404752;border-radius:5px;background:#252b34;color:#e2e5e7;font-size:11px}
+.preview-loop{font-size:11px;border:1px solid #404752;border-radius:4px;padding:4px 7px;background:#252b34;color:#d9dce5}.preview-loop[aria-pressed=true]{color:#c0f07f;border-color:#8eb866}

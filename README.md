@@ -119,3 +119,8 @@ Los clips de imagen y video pueden **encajar completos** (predeterminado) o **re
 - Las versiones anteriores pueden ignorar o perder marcadores y color de fondo, y pueden rechazar proyectos con los nuevos modos de interpolación: conserva copias independientes antes de abrirlos en ellas.
 
 En Transformación se puede voltear horizontal o verticalmente un clip de imagen o vídeo. El volteo afecta también al recorte y al barrido del clip; no cambia el archivo original. Las versiones anteriores pueden ignorar o perder estos ajustes.
+
+La exportación puede limitarse a un intervalo de la secuencia con inicio inclusivo y final exclusivo. El archivo resultante comienza en cero y no modifica el proyecto; la animación y el audio toman su tiempo de la secuencia original. Esta función aún debe validarse en medios y navegadores diferentes.
+También es posible llenar el intervalo a partir del clip seleccionado o de los marcadores que rodean el cabezal; los marcadores no se crean ni se desplazan por la exportación.
+En el visor, **Repetir intervalo** usa una copia temporal del segmento entre los marcadores que rodean el cabezal. No altera la exportación ni el proyecto; si se acorta la duración por debajo del final del intervalo, la reproducción vuelve a comportarse normalmente.
+Los textos admiten alineación izquierda, centro o derecha, peso normal o negrita y cursiva. Los valores predeterminados conservan el estilo anterior; se aplican tanto al texto simple como al de burbuja. Las fuentes y el ajuste automático de líneas pueden diferir entre visor y exportación. Las versiones antiguas pueden ignorar o perder los nuevos atributos. Pendiente de validación.
