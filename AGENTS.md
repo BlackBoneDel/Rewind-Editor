@@ -19,7 +19,7 @@ Rewind es un editor local en el navegador. No hay servidor MCP, API remota de ed
 - `src/App.tsx` contiene la interfaz y cola de guardado; `src/lib/storage.ts` IndexedDB/OPFS y versiones; `src/lib/backup.ts` copias; `src/lib/export.ts` exportación; `src/lib/offline-worker.js` caché del shell. No trates IndexedDB ni la caché como respaldos permanentes.
 - Mantén la edición local, comprueba cambios en pruebas y no asegures compatibilidad de códecs, precisión profesional ni paridad con Concat sin evidencia. No inventes operaciones, resultados o herramientas de agente.
 
-La preparación de audio (`src/lib/prepared-audio.ts`, `prepare-pcm.ts`) es una caché temporal por identidad exacta de Blob, limitada a un WAV PCM pequeño; no forma parte del proyecto ni se persiste. El exportador siempre debe conservar la ruta de decodificación normal como alternativa. No relajes sus límites ni reutilices bloques con otro Blob sin validar equivalencia de timestamps, cortes, mezcla y cancelación.
+La preparación de audio (`src/lib/prepared-audio.ts`, `prepare-pcm.ts`) es una caché temporal por identidad exacta de Blob, limitada a tres WAV PCM pequeños y 4 MiB de muestras retenidas; no forma parte del proyecto ni se persiste. El exportador siempre debe conservar la ruta de decodificación normal como alternativa. No relajes sus límites ni reutilices bloques con otro Blob sin validar equivalencia de timestamps, cortes, mezcla y cancelación.
 
 La transición «Cubrir» (`src/core/cover.ts`) crea claves de posición ordinarias para el clip frontal sobre un cruce validado; no modifica ni anima el inferior ni el audio. Su punto inicial usa una caja conservadora que incluye escala y rotación. Si se cambian tiempos o solapamientos, sus claves no se recalculan; mantén equivalencia entre visor y exportación y no sustituyas animaciones existentes.
 
@@ -31,3 +31,5 @@ El volumen de escucha de la biblioteca Audio es temporal y solo multiplica el vo
 
 Zoom y disolución (`src/core/zoom-transition.ts`) crea dos pares de claves de escala y opacidad sobre el cruce validado, sin sustituir claves preexistentes ni tocar audio. La transición no se recalcula al mover clips.
 Giro y disolución (`src/core/spin-transition.ts`) usa claves de rotación y opacidad, con las mismas restricciones y sin modificar audio.
+
+Las claves de `volume` usan segundos de contenido y valores de 0 a 1. `src/core/animation.ts` las comparte con visor y exportación; la mezcla debe interpolar cada muestra, incluso si el nivel base es cero y una clave es positiva. Los fundidos no sobrescriben claves ni se recalculan tras recortes. Las versiones anteriores pueden rechazar estos proyectos.
