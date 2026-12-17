@@ -127,3 +127,9 @@ Los textos admiten alineación izquierda, centro o derecha, peso normal o negrit
 
 La exportación de audio **WAV PCM** (mono o estéreo, 44,1 o 48 kHz, 16 bits) mezcla clips audibles y su automatización sin vídeo y admite el mismo intervalo de secuencia. El modo mono promedia los dos canales después de mezclarlos. La mezcla se limita a ±1 antes de cuantizar; no hay normalización ni limitador de picos. El formato WAV clásico admite como máximo 4 GiB menos cabecera; si no hay escritura directa, el límite de salida es 256 MiB y se usa memoria. Pendiente de validación.
 Atajos de marcadores: **M** añade en el cabezal, **Mayús+M** elimina el marcador del fotograma actual y **Alt+flecha izquierda/derecha** navega entre ellos. Se ignoran al escribir en controles de texto.
+
+El editor permite copiar el clip seleccionado y pegarlo en el cabezal (**Ctrl/Cmd+C** y **Ctrl/Cmd+V**) en su pista original. Es una copia interna temporal, no utiliza el portapapeles del sistema y conserva recorte, animaciones y ajustes; no mueve otros clips y puede producir solapamientos. La pista debe existir y estar desbloqueada, y el medio debe seguir en el proyecto. Abrir otro proyecto o vaciarlo borra esta copia. Pendiente de validación.
+
+La opción **Imagen PNG** captura el fotograma del cabezal a la resolución nativa del proyecto (máximo 64 megapíxeles y 16384 píxeles por lado), con fondo, capas y ajustes visuales. No necesita decodificar audio ni exportar vídeo completo. Pendiente de validación.
+
+Desde **Recurso del clip** se puede sustituir la imagen, vídeo o audio de un único clip por otro recurso del mismo tipo ya disponible, sin modificar los demás clips ni su tiempo, recorte, claves o ajustes. En audio y vídeo el nuevo medio debe cubrir el recorte existente; las claves conservan sus tiempos de contenido y pueden producir un resultado visual o sonoro distinto. Pendiente de validación.
