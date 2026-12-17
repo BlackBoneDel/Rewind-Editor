@@ -24,3 +24,5 @@ La preparación de audio (`src/lib/prepared-audio.ts`, `prepare-pcm.ts`) es una 
 La transición «Cubrir» (`src/core/cover.ts`) crea claves de posición ordinarias para el clip frontal sobre un cruce validado; no modifica ni anima el inferior ni el audio. Su punto inicial usa una caja conservadora que incluye escala y rotación. Si se cambian tiempos o solapamientos, sus claves no se recalculan; mantén equivalencia entre visor y exportación y no sustituyas animaciones existentes.
 
 El empuje (`src/core/push.ts`) crea atómicamente claves de posición en ambos clips usando sus propios offsets de contenido. Rechaza pistas bloqueadas y transformaciones existentes; no modifica audio. No recalcula claves si cambia el cruce. Mantén la comprobación de ambos clips, duración y sincronía al modificarlo.
+
+Las salidas (`src/core/exit.ts`) crean claves al final en tiempo de contenido y nunca sustituyen claves de esa propiedad; tras recortes no se recalculan automáticamente. Conserva el mismo interpolador para visor/exportación y la ausencia de cambios de audio.
