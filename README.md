@@ -147,3 +147,5 @@ Arrastra el borde marcado de la biblioteca, el inspector o la línea de tiempo p
 
 ### Formatos de audio
 Puedes importar WAV, MP3, M4A/AAC, FLAC, OGG (Vorbis u Opus) y WebM/WEBA de audio si el navegador puede reproducirlos. Los MP4 y WebM que contienen solo audio se colocan en pistas de audio, incluso si el sistema los etiqueta como vídeo; si contienen vídeo siguen siendo clips de vídeo. Si el sistema no identifica una extensión conocida, se completa el tipo sin modificar los bytes. Reproducir un archivo no garantiza que el navegador también pueda decodificarlo para exportar: en ese caso se informa del error. WAV, WebM y PNG son formatos de salida; importar otros formatos no implica exportarlos en su formato original.
+
+En las pruebas de WebKit automatizado, la muestra AAC ADTS no se pudo abrir pese a que `canPlayType` anunciaba compatibilidad, y FLAC pudo reproducirse pero no decodificarse para exportación. Prueba M4A u OGG si tu navegador presenta esas limitaciones; la disponibilidad depende del dispositivo y sus códecs.
