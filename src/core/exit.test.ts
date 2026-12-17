@@ -1,0 +1,14 @@
+import {describe,expect,it} from 'vitest';
+import {applyExit,exitDefinition,EXIT_EFFECTS,type ExitEffect} from './exit';
+import {animatedValue} from './animation';
+import {demoProject,projectValid,type Project} from './project';
+function project():Project{const p=demoProject();p.clips=[{...p.clips[0],start:2,duration:3,offset:.5,x:20,y:-30,scale:2,opacity:.8}];return p;}
+describe('animación de salida',()=>{
+ it.each([{effect:'fade',property:'opacity',start:.8,end:0},{effect:'left',property:'x',start:20,end:-80},{effect:'right',property:'x',start:20,end:120},{effect:'up',property:'y',start:-30,end:-130},{effect:'down',property:'y',start:-30,end:70},{effect:'zoom',property:'scale',start:2,end:1}] as const)('$effect crea claves y se interpola en contenido',({effect,property,start,end})=>{const p=project(),next=applyExit(p,'demo-clip',effect,1,100),c=next.clips[0];expect(projectValid(next)).toBe(true);expect(EXIT_EFFECTS.some(x=>x.id===effect)).toBe(true);expect(c.keyframes?.[property]).toEqual([{at:2.5,value:start},{at:3.5,value:end}]);expect(animatedValue(c,property,3)).toBe(start);expect(animatedValue(c,property,4.5)).toBeCloseTo((start+end)/2);expect(animatedValue(c,property,5)).toBe(end);expect(c.volume).toBe(p.clips[0].volume);});
+ it('limita duración al clip y conserva otras claves',()=>{const p=project();p.clips[0].keyframes={x:[{at:0,value:42}]};const next=applyExit(p,'demo-clip','fade',99,0),c=next.clips[0];expect(c.keyframes?.opacity).toEqual([{at:.5,value:.8},{at:3.5,value:0}]);expect(c.keyframes?.x).toEqual([{at:0,value:42}]);});
+ it.each(EXIT_EFFECTS)('no reemplaza claves previas en $id',({id})=>{const p=project(),definition=exitDefinition(p,'demo-clip',id,1,100)!;p.clips[0].keyframes={[definition.property]:[{at:.5,value:1}]};expect(applyExit(p,'demo-clip',id,1,100)).toBe(p);});
+ it('rechaza pista bloqueada, audio y selección inexistente',()=>{const p=project();p.tracks.find(t=>t.id==='video-1')!.locked=true;expect(applyExit(p,'demo-clip','fade',1,1)).toBe(p);p.tracks.find(t=>t.id==='video-1')!.locked=false;p.clips[0].kind='audio';expect(applyExit(p,'demo-clip','fade',1,1)).toBe(p);expect(applyExit(p,'missing','fade',1,1)).toBe(p);});
+ it('rechaza duraciones, distancias y efecto inválidos',()=>{const p=project();for(const n of [0,-1,NaN,Infinity])expect(applyExit(p,'demo-clip','fade',n,100)).toBe(p);for(const n of [0,-1,NaN,Infinity,10001])expect(applyExit(p,'demo-clip','left',1,n)).toBe(p);expect(applyExit(p,'demo-clip','unknown' as ExitEffect,1,100)).toBe(p);});
+ it('no modifica otros clips',()=>{const p=project();p.clips.push({...p.clips[0],id:'otro'});expect(applyExit(p,'demo-clip','fade',1,100).clips[1]).toBe(p.clips[1]);});
+ it('evita desbordamiento y claves sin precisión',()=>{const p=project();p.clips[0].offset=Number.MAX_VALUE;expect(applyExit(p,'demo-clip','fade',1,1)).toBe(p);const q=project();q.clips[0].x=Number.MAX_VALUE;expect(applyExit(q,'demo-clip','right',1,1)).toBe(q);});
+});

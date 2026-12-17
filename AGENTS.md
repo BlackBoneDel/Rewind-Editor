@@ -22,3 +22,9 @@ Rewind es un editor local en el navegador. No hay servidor MCP, API remota de ed
 La preparación de audio (`src/lib/prepared-audio.ts`, `prepare-pcm.ts`) es una caché temporal por identidad exacta de Blob, limitada a un WAV PCM pequeño; no forma parte del proyecto ni se persiste. El exportador siempre debe conservar la ruta de decodificación normal como alternativa. No relajes sus límites ni reutilices bloques con otro Blob sin validar equivalencia de timestamps, cortes, mezcla y cancelación.
 
 La transición «Cubrir» (`src/core/cover.ts`) crea claves de posición ordinarias para el clip frontal sobre un cruce validado; no modifica ni anima el inferior ni el audio. Su punto inicial usa una caja conservadora que incluye escala y rotación. Si se cambian tiempos o solapamientos, sus claves no se recalculan; mantén equivalencia entre visor y exportación y no sustituyas animaciones existentes.
+
+El empuje (`src/core/push.ts`) crea atómicamente claves de posición en ambos clips usando sus propios offsets de contenido. Rechaza pistas bloqueadas y transformaciones existentes; no modifica audio. No recalcula claves si cambia el cruce. Mantén la comprobación de ambos clips, duración y sincronía al modificarlo.
+
+Las salidas (`src/core/exit.ts`) crean claves al final en tiempo de contenido y nunca sustituyen claves de esa propiedad; tras recortes no se recalculan automáticamente. Conserva el mismo interpolador para visor/exportación y la ausencia de cambios de audio.
+
+El volumen de escucha de la biblioteca Audio es temporal y solo multiplica el volumen del elemento de vista previa. No debe guardarse en el proyecto ni alterar la mezcla exportada; el volumen de cada clip sí afecta a ambos.
