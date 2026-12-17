@@ -4,7 +4,7 @@ import {withDeadline} from './deadline';
 export interface PreparedBlock {readonly buffer:AudioBuffer;readonly timestamp:number;readonly duration:number}
 export interface PreparedAudio {readonly blocks:readonly PreparedBlock[];readonly bytes:number}
 export const MAX_PREPARED_BYTES=2*1024*1024;
-export const MAX_PREPARED_SECONDS=5;
+export const MAX_PREPARED_SECONDS=10;
 export const MAX_PREPARED_BLOCKS=256;
 type Loader=(blob:Blob,signal:AbortSignal)=>Promise<PreparedAudio|null>;
 const load:Loader=async(blob,signal)=>{const {preparePcmWave}=await import('./prepare-pcm');if(signal.aborted)return null;return preparePcmWave(blob,signal);};
