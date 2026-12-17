@@ -18,3 +18,5 @@ Rewind es un editor local en el navegador. No hay servidor MCP, API remota de ed
 - `npm install --legacy-peer-deps`, `npm test`, `npm run build`; Playwright: `npm run test:e2e` con navegador instalado. Para pruebas focales usa `npx vitest run <archivo>`.
 - `src/App.tsx` contiene la interfaz y cola de guardado; `src/lib/storage.ts` IndexedDB/OPFS y versiones; `src/lib/backup.ts` copias; `src/lib/export.ts` exportación; `src/lib/offline-worker.js` caché del shell. No trates IndexedDB ni la caché como respaldos permanentes.
 - Mantén la edición local, comprueba cambios en pruebas y no asegures compatibilidad de códecs, precisión profesional ni paridad con Concat sin evidencia. No inventes operaciones, resultados o herramientas de agente.
+
+La preparación de audio (`src/lib/prepared-audio.ts`, `prepare-pcm.ts`) es una caché temporal por identidad exacta de Blob, limitada a un WAV PCM pequeño; no forma parte del proyecto ni se persiste. El exportador siempre debe conservar la ruta de decodificación normal como alternativa. No relajes sus límites ni reutilices bloques con otro Blob sin validar equivalencia de timestamps, cortes, mezcla y cancelación.
