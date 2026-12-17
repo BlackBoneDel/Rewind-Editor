@@ -87,3 +87,21 @@
 .workspace-resize::after{content:'';position:absolute;border-radius:3px;background:#87958a;opacity:.55}
 .workspace-resize.edge-left::after,.workspace-resize.edge-right::after{width:3px;height:34px;left:3px;top:calc(50% - 17px)}
 .workspace-resize.edge-top::after,.workspace-resize.edge-bottom::after{height:3px;width:44px;top:2px;left:calc(50% - 22px)}
+
+/* Visor ampliado: conserva el fotograma completo en vez de recortarlo. */
+.viewer-expanded{position:fixed;inset:8px;z-index:25;min-width:0;width:auto!important;background:#11141a;box-shadow:0 0 0 100vmax #000b}
+.preview-viewport{overflow:hidden}
+.viewer-format{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.viewer-format select{max-width:135px;background:#252b34;color:#e2e5e7;border:1px solid #404752;border-radius:4px;padding:4px;font-size:10px}
+.preview-text-controls{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:3px;color:#b7c5b0;font-size:10px}
+.preview-text-controls label{display:flex;align-items:center;gap:5px;white-space:nowrap}.preview-text-controls input{width:75px;accent-color:#bdea86}
+@media(max-width:560px){.viewer-heading{padding:0 8px;gap:5px}.viewer-actions{gap:4px;min-width:0}.viewer-format{font-size:0}.viewer-format select{max-width:85px;font-size:10px}.preview-text-controls{gap:5px}.preview-text-controls span{display:none}.preview-text-controls input{width:55px}}
+.hud-orientation{display:grid;place-items:center;width:27px;height:30px;border:0;border-radius:5px;background:transparent;color:#aab4bd}
+.hud-orientation:hover{background:#30393a;color:#d4f5a7}
+.transport{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto auto}
+.transport-vertical.transport-floating{display:flex;flex-direction:column;align-items:center;gap:4px;width:120px;height:auto;max-height:calc(100vh - 16px);overflow:auto;padding:6px;background:#171b22}
+.transport-vertical .transport-controls{display:flex;flex-direction:column}
+.transport-vertical .transport-left{flex-direction:column;gap:0;font-size:9px}
+.transport-vertical .transport-right{display:none}
+@media(max-width:800px){.transport:not(.transport-vertical){grid-template-columns:auto auto minmax(0,1fr) auto auto}.transport-left .time-separator,.transport-left .total-time{display:none}}
+.preview-image{touch-action:none;user-select:none;cursor:grab}.preview-image:active{cursor:grabbing}.preview-image:focus-visible{outline:2px solid #c0f07f;outline-offset:-3px}
