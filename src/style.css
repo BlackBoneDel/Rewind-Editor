@@ -62,3 +62,6 @@
 .range-export-toggle{display:flex;align-items:center;gap:8px;margin:12px 0}.range-export-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.range-export-fields p{grid-column:1/-1}
 .range-export-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.range-export-presets button{padding:6px 8px;border:1px solid #404752;border-radius:5px;background:#252b34;color:#e2e5e7;font-size:11px}
 .preview-loop{font-size:11px;border:1px solid #404752;border-radius:4px;padding:4px 7px;background:#252b34;color:#d9dce5}.preview-loop[aria-pressed=true]{color:#c0f07f;border-color:#8eb866}
+
+/* El diálogo puede crecer con avisos y opciones de intervalo; sus acciones deben seguir accesibles. */
+.modal{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
