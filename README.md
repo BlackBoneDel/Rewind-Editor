@@ -119,3 +119,11 @@ Los clips de imagen y video pueden **encajar completos** (predeterminado) o **re
 - Las versiones anteriores pueden ignorar o perder marcadores y color de fondo, y pueden rechazar proyectos con los nuevos modos de interpolación: conserva copias independientes antes de abrirlos en ellas.
 
 En Transformación se puede voltear horizontal o verticalmente un clip de imagen o vídeo. El volteo afecta también al recorte y al barrido del clip; no cambia el archivo original. Las versiones anteriores pueden ignorar o perder estos ajustes.
+
+La exportación puede limitarse a un intervalo de la secuencia con inicio inclusivo y final exclusivo. El archivo resultante comienza en cero y no modifica el proyecto; la animación y el audio toman su tiempo de la secuencia original. Esta función aún debe validarse en medios y navegadores diferentes.
+También es posible llenar el intervalo a partir del clip seleccionado o de los marcadores que rodean el cabezal; los marcadores no se crean ni se desplazan por la exportación.
+En el visor, **Repetir intervalo** usa una copia temporal del segmento entre los marcadores que rodean el cabezal. No altera la exportación ni el proyecto; si se acorta la duración por debajo del final del intervalo, la reproducción vuelve a comportarse normalmente.
+Los textos admiten alineación izquierda, centro o derecha, peso normal o negrita y cursiva. Los valores predeterminados conservan el estilo anterior; se aplican tanto al texto simple como al de burbuja. Las fuentes y el ajuste automático de líneas pueden diferir entre visor y exportación. Las versiones antiguas pueden ignorar o perder los nuevos atributos. Pendiente de validación.
+
+La exportación de audio **WAV PCM** (mono o estéreo, 44,1 o 48 kHz, 16 bits) mezcla clips audibles y su automatización sin vídeo y admite el mismo intervalo de secuencia. El modo mono promedia los dos canales después de mezclarlos. La mezcla se limita a ±1 antes de cuantizar; no hay normalización ni limitador de picos. El formato WAV clásico admite como máximo 4 GiB menos cabecera; si no hay escritura directa, el límite de salida es 256 MiB y se usa memoria. Pendiente de validación.
+Atajos de marcadores: **M** añade en el cabezal, **Mayús+M** elimina el marcador del fotograma actual y **Alt+flecha izquierda/derecha** navega entre ellos. Se ignoran al escribir en controles de texto.
