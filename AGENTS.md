@@ -59,3 +59,5 @@ Una clave puede tener `easing`: `linear`, `ease-in`, `ease-out` o `ease-in-out`,
 
 - La importación directa (botón o soltar sobre la línea de tiempo) guarda primero los bytes e inserta cada medio al final de una pista compatible desbloqueada. Si no cabe, lo conserva en la biblioteca e informa; importar desde la biblioteca por defecto no inserta clips. `normalizeMediaFile` solo infiere MIME genérico por extensión y no garantiza decodificación.
 - `exportVideoSize` calcula el mismo ancho par que ve el usuario y usa WebM. La prueba `export-truth.spec.ts` inspecciona paquetes reales para FPS y dimensiones; 4K es optativo por coste. La codificación es con pérdida y depende del navegador.
+
+- `workspace-layout.ts` valida y limita preferencias locales de tamaños/posición de paneles. `WorkspaceControls.tsx` proporciona divisores con captura de puntero, teclado y controles de acoplamiento. La disposición es por navegador, no cambia proyecto ni deshacer; debe seguir siendo utilizable en pantallas estrechas.

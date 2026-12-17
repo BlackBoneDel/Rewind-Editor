@@ -65,3 +65,25 @@
 
 /* El diálogo puede crecer con avisos y opciones de intervalo; sus acciones deben seguir accesibles. */
 .modal{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+
+/* Paneles acoplables: los divisores cambian solo preferencias de interfaz. */
+.workspace.timeline-first>.timeline{order:-1}
+.upper-workspace.panels-swapped{flex-direction:row-reverse}
+.library,.inspector,.timeline{position:relative}
+.library{width:var(--library-width,272px)}
+.inspector{width:var(--inspector-width,272px)}
+.panel-heading-actions{display:flex;align-items:center;gap:2px}
+.dock-button{touch-action:none}
+.workspace-resize{position:absolute;z-index:6;touch-action:none;outline-offset:-2px}
+.workspace-resize:focus-visible{outline:2px solid #c0f07f;background:#a8e07855}
+.workspace-resize.edge-left,.workspace-resize.edge-right{top:0;bottom:0;width:9px;cursor:ew-resize}
+.workspace-resize.edge-left{left:0}.workspace-resize.edge-right{right:0}
+.workspace-resize.edge-top,.workspace-resize.edge-bottom{left:0;right:0;height:8px;cursor:ns-resize}
+.workspace-resize.edge-top{top:0}.workspace-resize.edge-bottom{bottom:0}
+.workspace-resize:hover{background:#a8e07855}
+@media(min-width:801px){.library,.inspector{max-width:calc((100% - 260px)/2)}}
+@media(max-width:800px){.library,.inspector{max-width:calc(100% - 50px)}.inspector{position:absolute;right:0}.panels-swapped .inspector{left:0;right:auto}}
+@media(max-width:560px){.panels-swapped .library{left:auto;right:0}}
+.workspace-resize::after{content:'';position:absolute;border-radius:3px;background:#87958a;opacity:.55}
+.workspace-resize.edge-left::after,.workspace-resize.edge-right::after{width:3px;height:34px;left:3px;top:calc(50% - 17px)}
+.workspace-resize.edge-top::after,.workspace-resize.edge-bottom::after{height:3px;width:44px;top:2px;left:calc(50% - 22px)}

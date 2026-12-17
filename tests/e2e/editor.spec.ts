@@ -80,7 +80,7 @@ test('estilos de color se previsualizan, deshacen y persisten',async ({page})=>{
   await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();
   await expect(image).toHaveCSS('filter',/grayscale\(1\)/);
   await page.locator('.timeline-clip.image').click();await page.getByRole('button',{name:'Color',exact:true}).click();
-  await page.getByRole('button',{name:'Restablecer'}).click();await expect(image).toHaveCSS('filter',/grayscale\(0\)/);
+  await page.getByRole('button',{name:'Restablecer',exact:true}).click();await expect(image).toHaveCSS('filter',/grayscale\(0\)/);
 });
 
 test('exporta el filtro monocromo en los píxeles del WebM',async ({page})=>{
