@@ -2,7 +2,10 @@ import type { Clip, Project } from './project';
 
 /** Keyframe positions are in source/content seconds, not timeline seconds. */
 export type AnimatedProperty = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume';
-export interface Keyframe { at: number; value: number }
+export type Easing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+export const EASINGS:readonly Easing[]=['linear','ease-in','ease-out','ease-in-out'];
+/** El modo pertenece al tramo que empieza en esta clave. */
+export interface Keyframe { at: number; value: number; easing?:Easing }
 export type KeyframeMap = Partial<Record<AnimatedProperty, Keyframe[]>>;
 export const ANIMATED_PROPERTIES: AnimatedProperty[] = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume'];
 const EPSILON = 1e-7;
@@ -23,7 +26,8 @@ export function animatedValue(clip: Clip, property: AnimatedProperty, timelineTi
   let low=1,high=keys.length-1;
   while(low<high){const mid=(low+high)>>>1;if(keys[mid].at<at)low=mid+1;else high=mid;}
   const before=keys[low-1],after=keys[low],progress=(at-before.at)/(after.at-before.at);
-  return before.value+(after.value-before.value)*progress;
+  const eased=before.easing==='ease-in'?progress*progress:before.easing==='ease-out'?1-(1-progress)*(1-progress):before.easing==='ease-in-out'?(progress<.5?2*progress*progress:1-2*(1-progress)*(1-progress)):progress;
+  return before.value+(after.value-before.value)*eased;
 }
 export function resolveClipAt(clip: Clip, timelineTime: number): Clip {
   if (!clip.keyframes) return clip;
@@ -45,8 +49,17 @@ export function setKeyframe(project: Project, id: string, property: AnimatedProp
   if (!clip || !ANIMATED_PROPERTIES.includes(property) || !Number.isFinite(timelineTime) || (value !== undefined && !validValue(property,value)) || project.tracks.find(t => t.id === clip.trackId)?.locked || timelineTime < clip.start - EPSILON || timelineTime > clip.start + clip.duration + EPSILON) return project;
   const at = contentTime(clip, timelineTime);
   const existing=clip.keyframes?.[property]??[],index=nearestKeyIndex(existing,at),position=index<0?at:existing[index].at;
-  const keys = [...existing.filter((_,i)=>i!==index), { at:position, value: value ?? animatedValue(clip, property, timelineTime) }].sort((a,b) => a.at - b.at);
+  const keys = [...existing.filter((_,i)=>i!==index), { ...(index<0?{}:existing[index]), at:position, value: value ?? animatedValue(clip, property, timelineTime) }].sort((a,b) => a.at - b.at);
   return { ...project, clips: project.clips.map(c => c.id === id ? { ...c, keyframes: { ...c.keyframes, [property]: keys } } : c) };
+}
+/** Cambia la interpolación desde una clave hasta la siguiente; no altera tiempos ni valores. */
+export function setKeyframeEasing(project:Project,id:string,property:AnimatedProperty,timelineTime:number,easing:Easing):Project {
+ const clip=project.clips.find(c=>c.id===id);if(!clip||!ANIMATED_PROPERTIES.includes(property)||!EASINGS.includes(easing)||project.tracks.find(t=>t.id===clip.trackId)?.locked)return project;
+ const key=keyAt(clip,property,timelineTime),existing=clip.keyframes?.[property];if(!key||!existing)return project;
+ const index=existing.indexOf(key);if(index<0||index>=existing.length-1||(key.easing??'linear')===easing)return project;
+ const updated={...key};if(easing==='linear')delete updated.easing;else updated.easing=easing;
+ const keys=existing.map((item,i)=>i===index?updated:item);
+ return {...project,clips:project.clips.map(c=>c.id===id?{...c,keyframes:{...c.keyframes,[property]:keys}}:c)};
 }
 export function removeKeyframe(project: Project, id: string, property: AnimatedProperty, timelineTime: number): Project {
   const clip = project.clips.find(c => c.id === id);
