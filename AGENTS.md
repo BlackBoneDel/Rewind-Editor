@@ -35,3 +35,5 @@ Giro y disolución (`src/core/spin-transition.ts`) usa claves de rotación y opa
 Las claves de `volume` usan segundos de contenido y valores de 0 a 1. `src/core/animation.ts` las comparte con visor y exportación; la mezcla debe interpolar cada muestra, incluso si el nivel base es cero y una clave es positiva. Los fundidos no sobrescriben claves ni se recalculan tras recortes. Las versiones anteriores pueden rechazar estos proyectos.
 
 El fundido cruzado de audio (`src/core/audio-crossfade.ts`) crea dos pares de claves de volumen sincronizadas en una operación. Rechaza ambigüedad, bloqueo, silencio y claves existentes; no mueve clips ni modifica video. Se mantiene fijo al mover o recortar y el saliente queda en silencio tras el cruce.
+
+El navegador de claves del inspector salta al tiempo exacto de fuente, incluso fuera de la rejilla; no lo redondees antes de editar o eliminar una clave existente. La tolerancia selecciona solamente la clave más próxima, para no borrar vecinas importadas. Las claves fuera del recorte se conservan y no aparecen en el navegador.
