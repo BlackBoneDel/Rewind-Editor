@@ -2,6 +2,14 @@ import { loadMediaMetadata } from './media-metadata';
 import { fingerprint } from './fingerprint';
 import { uid, type Asset, type MediaKind } from '../core/project';
 
+/** Completa MIME genéricos solo para extensiones conocidas; el navegador sigue validando el contenido. */
+export function normalizeMediaFile(file:File):File {
+  if(file.type && file.type!=='application/octet-stream')return file;
+  const types:Record<string,string>={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',ogv:'video/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',opus:'audio/ogg',flac:'audio/flac',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',avif:'image/avif'};
+  const ext=file.name.includes('.')?file.name.split('.').pop()!.toLowerCase():'';const type=types[ext];
+  return type?new File([file],file.name,{type,lastModified:file.lastModified}):file;
+}
+
 export async function inspectFile(file: File): Promise<Asset> {
   const kind: MediaKind | null = file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : file.type.startsWith('image/') ? 'image' : null;
   if (!kind) throw new Error(`Formato no reconocido: ${file.name}`);

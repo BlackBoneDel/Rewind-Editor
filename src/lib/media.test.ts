@@ -35,3 +35,8 @@ describe('inspección de medios', () => {
     expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:test');
   });
 });
+
+describe('MIME ausente o genérico',()=>{
+ it('normaliza extensiones conocidas sin alterar bytes ni nombre',async()=>{const {normalizeMediaFile}=await import('./media');const original=new File(['abc'],'VIDEO.MP4',{type:'application/octet-stream',lastModified:123});const result=normalizeMediaFile(original);expect(result).toMatchObject({name:'VIDEO.MP4',type:'video/mp4',lastModified:123,size:3});expect(await result.text()).toBe('abc');});
+ it('no cambia tipos específicos ni adivina extensiones desconocidas',async()=>{const {normalizeMediaFile}=await import('./media');const a=new File(['x'],'a.mp4',{type:'audio/wav'}),b=new File(['x'],'archivo.xyz');expect(normalizeMediaFile(a)).toBe(a);expect(normalizeMediaFile(b)).toBe(b);});
+});

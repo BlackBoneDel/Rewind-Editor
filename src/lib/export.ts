@@ -1,6 +1,7 @@
 import { ALL_FORMATS, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, Output, QUALITY_HIGH, StreamTarget, WebMOutputFormat, canEncodeAudio, canEncodeVideo } from 'mediabunny';
 import type { Project } from '../core/project';
 import { activeAt } from '../core/project';
+import {exportVideoSize} from '../core/export-size';
 import { resolveExportRange, type ExportRange } from '../core/export-range';
 import { animatedValue } from '../core/animation';
 import { visualClipsInPaintOrder } from '../core/clip-order';
@@ -15,7 +16,7 @@ import { registerVorbisDecoder } from './vorbis-decoder';
 
 /** A deliberately conservative first exporter. Uses bounded decoded audio blocks and no upload. */
 export async function exportProject(project: Project, files: Map<string, Blob>, onProgress: (n:number)=>void, signal:AbortSignal, fileStream?:FileSystemWritableFileStream, exportHeight=720, preparedAudio?:ReadonlyMap<Blob,PreparedAudio>,range?:ExportRange): Promise<Blob | null> {
-  const { fps }=project; const height=exportHeight, width=Math.max(2,Math.round((height*project.width/project.height)/2)*2);
+  const { fps }=project; const {width,height}=exportVideoSize(project,exportHeight);
   const {start:rangeStart,end:rangeEnd}=resolveExportRange(project,range),duration=rangeEnd-rangeStart;
   if(!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width>16384 || height>16384) throw new Error('La relación de aspecto produce una resolución no compatible.');
   if (!duration) throw new Error('Añade un clip antes de exportar.');
