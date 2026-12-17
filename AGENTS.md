@@ -33,3 +33,5 @@ Zoom y disolución (`src/core/zoom-transition.ts`) crea dos pares de claves de e
 Giro y disolución (`src/core/spin-transition.ts`) usa claves de rotación y opacidad, con las mismas restricciones y sin modificar audio.
 
 Las claves de `volume` usan segundos de contenido y valores de 0 a 1. `src/core/animation.ts` las comparte con visor y exportación; la mezcla debe interpolar cada muestra, incluso si el nivel base es cero y una clave es positiva. Los fundidos no sobrescriben claves ni se recalculan tras recortes. Las versiones anteriores pueden rechazar estos proyectos.
+
+El fundido cruzado de audio (`src/core/audio-crossfade.ts`) crea dos pares de claves de volumen sincronizadas en una operación. Rechaza ambigüedad, bloqueo, silencio y claves existentes; no mueve clips ni modifica video. Se mantiene fijo al mover o recortar y el saliente queda en silencio tras el cruce.

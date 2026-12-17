@@ -1,0 +1,20 @@
+import {describe,expect,it} from 'vitest';
+import {audioCrossfadeDefinition,addAudioCrossfade} from './audio-crossfade';
+import {animatedValue} from './animation';
+import {demoProject,makeClip,projectValid,type Project} from './project';
+function sample():Project{const p=demoProject(),asset={id:'sound',name:'sonido.wav',kind:'audio' as const,duration:10,mime:'audio/wav',size:42};p.assets.push(asset);p.tracks.push({id:'audio-2',kind:'audio',name:'Audio 2',muted:false,locked:false,hidden:false});p.clips.push({...makeClip(asset,'audio-1',0),id:'out',offset:2,duration:4,volume:.8},{...makeClip(asset,'audio-2',3),id:'in',offset:1,duration:3,volume:.6});return p;}
+const clip=(p:Project,id:string)=>p.clips.find(c=>c.id===id)!;
+describe('fundido cruzado de audio',()=>{
+ it('genera dos pares sincronizados en tiempo de fuente y conserva los demás datos',()=>{const p=sample(),copy=structuredClone(p),n=addAudioCrossfade(p,'in',1);expect(p).toEqual(copy);expect(clip(n,'in').keyframes?.volume).toEqual([{at:1,value:0},{at:2,value:.6}]);expect(clip(n,'out').keyframes?.volume).toEqual([{at:5,value:.8},{at:6,value:0}]);expect(n.clips[0]).toBe(p.clips[0]);expect(projectValid(n)).toBe(true);expect(animatedValue(clip(n,'out'),'volume',3.5)).toBeCloseTo(.4);expect(animatedValue(clip(n,'in'),'volume',3.5)).toBeCloseTo(.3);});
+ it('limita la duración al solapamiento',()=>{const d=audioCrossfadeDefinition(sample(),'in',8);expect(d?.duration).toBe(1);expect(d?.outgoingKeys[1].at).toBe(6);});
+ it('acepta una duración menor al solapamiento y mantiene el saliente en silencio después',()=>{const n=addAudioCrossfade(sample(),'in',.4);expect(animatedValue(clip(n,'out'),'volume',3.2)).toBeCloseTo(.4);expect(animatedValue(clip(n,'in'),'volume',3.2)).toBeCloseTo(.3);expect(animatedValue(clip(n,'out'),'volume',3.8)).toBe(0);expect(animatedValue(clip(n,'in'),'volume',3.8)).toBe(.6);});
+ it.each([0,-1,Infinity,NaN])('rechaza duración inválida %s',seconds=>{const p=sample();expect(addAudioCrossfade(p,'in',seconds)).toBe(p);});
+ it('rechaza pistas bloqueadas y silenciadas en ambos extremos',()=>{for(const id of ['audio-1','audio-2'])for(const prop of ['locked','muted'] as const){const p=sample();p.tracks.find(t=>t.id===id)![prop]=true;expect(addAudioCrossfade(p,'in',1)).toBe(p);}});
+ it('no reemplaza las claves de volumen pero conserva otras',()=>{for(const id of ['in','out']){const p=sample();clip(p,id).keyframes={volume:[{at:1,value:.3}]};expect(addAudioCrossfade(p,'in',1)).toBe(p);}const p=sample();clip(p,'out').keyframes={opacity:[{at:0,value:.2}]};expect(clip(addAudioCrossfade(p,'in',1),'out').keyframes?.opacity).toEqual([{at:0,value:.2}]);});
+ it('no elige un saliente arbitrariamente si hay varios',()=>{const p=sample();p.clips.push({...clip(p,'out'),id:'other'});expect(addAudioCrossfade(p,'in',1)).toBe(p);});
+ it('ignora clips salientes silenciados al buscar candidatos',()=>{const p=sample();p.tracks.push({id:'muted',kind:'audio',name:'Mute',locked:false,hidden:false,muted:true});p.clips.push({...clip(p,'out'),id:'other',trackId:'muted'});expect(addAudioCrossfade(p,'in',1)).not.toBe(p);});
+ it('no modifica si no hay cruce, si el saliente continúa después, ni cuando empiezan juntos',()=>{for(const [start,duration] of [[4,3],[3,.5],[0,6]]){const p=sample(),incoming=clip(p,'in');incoming.start=start;incoming.duration=duration;expect(addAudioCrossfade(p,'in',1)).toBe(p);}});
+ it('solo procesa clips de audio y permite dos clips en la misma pista',()=>{const p=sample();clip(p,'in').trackId='audio-1';expect(addAudioCrossfade(p,'in',1)).not.toBe(p);clip(p,'in').kind='video';expect(addAudioCrossfade(p,'in',1)).toBe(p);expect(addAudioCrossfade(p,'missing',1)).toBe(p);});
+ it('rechaza offsets no finitos, negativos o sin precisión suficiente',()=>{for(const id of ['in','out'])for(const offset of [-1,Infinity,Number.MAX_VALUE]){const p=sample();clip(p,id).offset=offset;expect(addAudioCrossfade(p,'in',1)).toBe(p);}});
+ it('rechaza volúmenes inválidos',()=>{for(const id of ['in','out'])for(const volume of [NaN,-.1,1.1]){const p=sample();clip(p,id).volume=volume;expect(addAudioCrossfade(p,'in',1)).toBe(p);}});
+});
