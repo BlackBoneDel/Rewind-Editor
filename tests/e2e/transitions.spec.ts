@@ -63,3 +63,31 @@ test('el barrido del video incluido se conserva al exportar',async({page,browser
  async function output(){await page.getByRole('button',{name:'Exportar',exact:true}).click();const [file]=await Promise.all([page.waitForEvent('download',{timeout:90000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);const chunks:Buffer[]=[];for await(const part of await file.createReadStream())chunks.push(Buffer.from(part));return Buffer.concat(chunks).toString('base64');}
  const masked=await output();await page.getByRole('button',{name:'Quitar barrido'}).click();const full=await output();const diffs=await page.evaluate(async values=>{async function pixels(value:string){const bytes=Uint8Array.from(atob(value),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'video/webm'}));try{const v=document.createElement('video');v.muted=true;v.src=url;await new Promise<void>((yes,no)=>{v.onloadeddata=()=>yes();v.onerror=()=>no(Error('carga'));});await new Promise<void>((yes,no)=>{v.onseeked=()=>yes();v.onerror=()=>no(Error('búsqueda'));v.currentTime=1.5;});const c=document.createElement('canvas');c.width=160;c.height=90;const ctx=c.getContext('2d')!;ctx.drawImage(v,0,0,160,90);return ctx.getImageData(0,0,160,90).data;}finally{URL.revokeObjectURL(url);}}const a=await pixels(values[0]),b=await pixels(values[1]);return [0,1].map(side=>{let sum=0,count=0;for(let y=10;y<80;y++)for(let x=side?96:32;x<(side?128:64);x++){const i=(y*160+x)*4;sum+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);count+=3;}return sum/count;});},[masked,full]);expect(diffs[0]).toBeLessThan(4);expect(diffs[1]).toBeGreaterThan(10);
 });
+
+const extended=[
+ {kind:'horizontal-center',shown:[.5,.5],hidden:[.12,.5]},
+ {kind:'vertical-center',shown:[.5,.5],hidden:[.5,.12]},
+ {kind:'box-center',shown:[.5,.5],hidden:[.12,.12]},
+ {kind:'diag-tl',shown:[.2,.2],hidden:[.8,.8]},
+ {kind:'diag-tr',shown:[.8,.2],hidden:[.2,.8]},
+ {kind:'diag-bl',shown:[.2,.8],hidden:[.8,.2]},
+ {kind:'diag-br',shown:[.8,.8],hidden:[.2,.2]},
+ {kind:'iris-center',shown:[.5,.5],hidden:[.12,.12]},
+ {kind:'iris-tl',shown:[.2,.2],hidden:[.8,.8]},
+ {kind:'iris-tr',shown:[.8,.2],hidden:[.2,.8]},
+ {kind:'iris-bl',shown:[.2,.8],hidden:[.8,.2]},
+ {kind:'iris-br',shown:[.8,.8],hidden:[.2,.2]},
+] as const;
+for(const {kind,shown,hidden} of extended){
+ test(`barrido ${kind}: visor, persistencia y exportación`,async({page,browserName})=>{
+  test.setTimeout(120_000);await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
+  await setup(page);await page.getByLabel('Dirección del barrido').selectOption(kind);await page.getByRole('button',{name:'Aplicar barrido'}).click();await page.locator('.ruler').click({position:{x:105,y:10}});
+  const sides=()=>page.locator('.preview-screen').evaluate((screen,points)=>{const r=screen.getBoundingClientRect(),media=Array.from(screen.querySelectorAll('.preview-media'));return points.map(([x,y])=>media.indexOf(document.elementFromPoint(r.left+r.width*x,r.top+r.height*y)!));},[shown,hidden]);
+  expect(await sides()).toEqual([1,0]);await page.getByRole('button',{name:'Deshacer',exact:true}).click();expect(await sides()).toEqual([1,1]);await page.getByRole('button',{name:'Rehacer',exact:true}).click();await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();await page.locator('.ruler').click({position:{x:105,y:10}});expect(await sides()).toEqual([1,0]);
+  if(browserName!=='chromium')return; // Comparación de píxeles en Chromium; la máscara CSS se comprueba también en otros motores.
+  await page.getByRole('button',{name:'Exportar',exact:true}).click();const [file]=await Promise.all([page.waitForEvent('download',{timeout:90000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);
+  const data=(await readFile((await file.path())!)).toString('base64');
+  const values=await page.evaluate(async({data,points})=>{const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'video/webm'}));try{const v=document.createElement('video');v.muted=true;v.src=url;await new Promise<void>((yes,no)=>{v.onloadeddata=()=>yes();v.onerror=()=>no(Error('carga'));});const c=document.createElement('canvas');c.width=160;c.height=90;const ctx=c.getContext('2d')!,out=[];for(const time of [1.5,2.5]){await new Promise<void>((yes,no)=>{v.onseeked=()=>yes();v.onerror=()=>no(Error('búsqueda'));v.currentTime=time;});ctx.drawImage(v,0,0,160,90);out.push(points.map(([x,y])=>{const p=ctx.getImageData(Math.round(x*160)-2,Math.round(y*90)-2,4,4).data;let sum=0;for(let i=0;i<p.length;i+=4)sum+=p[i]+p[i+1]+p[i+2];return sum/48;}));}return out;}finally{URL.revokeObjectURL(url);}},{data,points:[shown,hidden]});
+  expect(values[1][0]).toBeGreaterThan(10);expect(values[1][1]).toBeGreaterThan(10);expect(values[0][0]/values[1][0]).toBeGreaterThan(.75);expect(values[0][1]/values[1][1]).toBeLessThan(.15);
+ });
+}
