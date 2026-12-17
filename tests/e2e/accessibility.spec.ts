@@ -56,3 +56,8 @@ test('Chromium retira el fondo inerte del árbol de accesibilidad durante el di�
 test('el diálogo de exportación largo permite llegar a sus acciones en pantallas bajas',async({page})=>{
  await page.setViewportSize({width:375,height:520});await page.goto('/?project=legacy');await expect(page.locator('.saved')).toHaveCount(1);await expect(page.getByRole('dialog',{name:'Protección del proyecto'})).toHaveCount(0);await page.getByRole('button',{name:'Exportar',exact:true}).click();await page.getByLabel('Exportar solo un intervalo').check();const button=page.getByRole('button',{name:'Exportar WebM'});await button.scrollIntoViewIfNeeded();const box=await button.boundingBox();expect(box).not.toBeNull();expect(box!.y).toBeGreaterThanOrEqual(0);expect(box!.y+box!.height).toBeLessThanOrEqual(520);await page.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.getByRole('dialog',{name:'Exportar video'})).toHaveCount(0);
 });
+
+test('axe: paneles intercambiados y línea de tiempo superior',async({page})=>{
+ await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');await page.getByRole('button',{name:'Mover biblioteca al otro lado'}).click();await page.getByRole('button',{name:'Mover línea de tiempo arriba'}).click();await page.getByRole('separator',{name:'Ajustar ancho de biblioteca'}).focus();await page.keyboard.press('ArrowLeft');
+ const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(result.violations.filter(v=>v.impact==='critical'||v.impact==='serious')).toEqual([]);
+});
