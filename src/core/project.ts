@@ -7,7 +7,7 @@ export type TrackKind = 'video' | 'audio' | 'text';
 export interface Asset { id: string; name: string; kind: MediaKind; duration: number; mime: string; size: number; width?: number; height?: number; demo?: boolean; sha256?: string; unlinked?: boolean }
 export interface Clip { id: string; assetId?: string; kind: ClipKind; trackId: string; start: number; duration: number; offset: number; name: string; text?: string; x: number; y: number; scale: number; rotation: number; opacity: number; volume: number; color?: string; fontSize?: number; bubbleColor?: string; bubbleWidth?: number; wipe?: Wipe; keyframes?: KeyframeMap; adjustments?: ColorAdjustments }
 export interface Track { id: string; kind: TrackKind; name: string; muted: boolean; hidden: boolean; locked: boolean }
-export interface Project { version: 1; name: string; fps: number; width: number; height: number; assets: Asset[]; tracks: Track[]; clips: Clip[] }
+export interface Project { version: 1; name: string; fps: number; width: number; height: number; assets: Asset[]; tracks: Track[]; clips: Clip[]; layerOrder?: string[] }
 /** Límite de la secuencia, no de la duración del archivo original. */
 export const MAX_TIMELINE_SECONDS = 24 * 60 * 60;
 export const timelineFits = (p:Project) => p.clips.every(c => c != null && Number.isFinite(c.start) && c.start >= 0 && Number.isFinite(c.duration) && c.duration > 0 && c.start + c.duration <= MAX_TIMELINE_SECONDS);
@@ -38,6 +38,7 @@ export function projectValid(value: unknown): value is Project {
   // every/map omiten huecos: un objeto almacenado con matrices dispersas no es un proyecto válido.
   for (const collection of [p.tracks,p.clips,p.assets]) for (const item of collection) if (item == null) return false;
   if(!timelineFits(p))return false;
+  if(p.layerOrder!==undefined){if(!Array.isArray(p.layerOrder))return false;const seen=new Set<string>();for(const id of p.layerOrder){if(typeof id!=='string'||seen.has(id))return false;seen.add(id);}}
   if(new Set(p.tracks.map(t=>t?.id)).size!==p.tracks.length || new Set(p.clips.map(c=>c?.id)).size!==p.clips.length || new Set(p.assets.map(a=>a?.id)).size!==p.assets.length)return false;
   if(!p.tracks.every(t=>t && typeof t.id==='string' && typeof t.name==='string' && ['video','audio','text'].includes(t.kind) && typeof t.muted==='boolean' && typeof t.hidden==='boolean' && typeof t.locked==='boolean'))return false;
   if(!p.assets.every(a=>a && typeof a.id==='string' && typeof a.name==='string' && typeof a.mime==='string' && ['image','video','audio'].includes(a.kind) && isFiniteNumber(a.duration) && a.duration>0 && isFiniteNumber(a.size) && a.size>=0 && (a.sha256===undefined || (typeof a.sha256==='string' && /^[0-9a-f]{64}$/.test(a.sha256))) && (a.unlinked===undefined || typeof a.unlinked==='boolean') && (a.demo===undefined || typeof a.demo==='boolean')))return false;
