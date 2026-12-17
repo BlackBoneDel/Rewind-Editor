@@ -28,3 +28,6 @@ El empuje (`src/core/push.ts`) crea atómicamente claves de posición en ambos c
 Las salidas (`src/core/exit.ts`) crean claves al final en tiempo de contenido y nunca sustituyen claves de esa propiedad; tras recortes no se recalculan automáticamente. Conserva el mismo interpolador para visor/exportación y la ausencia de cambios de audio.
 
 El volumen de escucha de la biblioteca Audio es temporal y solo multiplica el volumen del elemento de vista previa. No debe guardarse en el proyecto ni alterar la mezcla exportada; el volumen de cada clip sí afecta a ambos.
+
+Zoom y disolución (`src/core/zoom-transition.ts`) crea dos pares de claves de escala y opacidad sobre el cruce validado, sin sustituir claves preexistentes ni tocar audio. La transición no se recalcula al mover clips.
+Giro y disolución (`src/core/spin-transition.ts`) usa claves de rotación y opacidad, con las mismas restricciones y sin modificar audio.

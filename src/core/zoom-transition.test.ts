@@ -1,0 +1,11 @@
+import {describe,expect,it} from 'vitest';
+import {addZoomTransition,zoomTransitionDefinition,type ZoomTransitionKind} from './zoom-transition';
+import {animatedValue} from './animation';
+import {demoProject,projectValid,type Project} from './project';
+function project():Project{const p=demoProject(),lower={...p.clips[0],duration:2},upper={...lower,id:'upper',trackId:'top',start:1,duration:3,offset:.5,scale:2};return {...p,tracks:[{id:'top',kind:'video',name:'Superior',muted:false,hidden:false,locked:false},...p.tracks],clips:[lower,upper]};}
+describe('zoom y disolución',()=>{
+ it.each([{kind:'in',start:1},{kind:'out',start:4}] as const)('$kind sincroniza escala y opacidad',({kind,start})=>{const p=project(),next=addZoomTransition(p,'upper',kind,.4),[lower,upper]=next.clips;expect(projectValid(next)).toBe(true);expect(lower).toBe(p.clips[0]);expect(upper.volume).toBe(p.clips[1].volume);expect(upper.keyframes?.scale).toEqual([{at:.5,value:start},{at:.9,value:2}]);expect(upper.keyframes?.opacity).toEqual([{at:.5,value:0},{at:.9,value:1}]);expect(animatedValue(upper,'scale',1.2)).toBeCloseTo((start+2)/2);expect(animatedValue(upper,'opacity',1.2)).toBeCloseTo(.5);});
+ it('limita duración al cruce y mantiene claves de otra propiedad',()=>{const p=project();p.clips[1].keyframes={x:[{at:.5,value:42}]};const n=addZoomTransition(p,'upper','in',10);expect(n.clips[1].keyframes?.scale?.[1].at).toBe(1.5);expect(n.clips[1].keyframes?.x).toEqual([{at:.5,value:42}]);});
+ it('rechaza claves de escala, opacidad o pista bloqueada',()=>{for(const property of ['scale','opacity'] as const){const p=project();p.clips[1].keyframes={[property]:[{at:.5,value:1}]};expect(addZoomTransition(p,'upper','in',1)).toBe(p);}const q=project();q.tracks[0].locked=true;expect(addZoomTransition(q,'upper','in',1)).toBe(q);});
+ it('rechaza tipos, valores inválidos y desbordamiento',()=>{const p=project();for(const seconds of [0,-1,NaN,Infinity,Number.MIN_VALUE])expect(addZoomTransition(p,'upper','in',seconds)).toBe(p);expect(addZoomTransition(p,'upper','bad' as ZoomTransitionKind,1)).toBe(p);expect(addZoomTransition(p,'missing','in',1)).toBe(p);const q=project();q.clips[1].scale=Number.MAX_VALUE;expect(zoomTransitionDefinition(q,'upper','out',1)).toBeNull();});
+});
