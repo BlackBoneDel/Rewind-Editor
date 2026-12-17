@@ -24,7 +24,7 @@ export function adjacentEdit(p:Project, time:number, direction:-1|1):number {
 /** Magnet snaps moving start OR end to nearby clip boundaries or the playhead. */
 export function magneticPosition(p: Project, clip: Clip, rawStart: number, playhead: number, thresholdSeconds: number): number {
   const start=snap(rawStart,p.fps);
-  const targets=[0,playhead,...p.clips.filter(c=>c.id!==clip.id).flatMap(c=>[c.start,clipEnd(c)])];
+  const targets=[0,playhead,...(p.markers??[]),...p.clips.filter(c=>c.id!==clip.id).flatMap(c=>[c.start,clipEnd(c)])];
   let best=start, distance=thresholdSeconds+EPSILON;
   for(const target of targets) for(const anchor of [start,start+clip.duration]) {
     const delta=target-anchor;
@@ -34,7 +34,7 @@ export function magneticPosition(p: Project, clip: Clip, rawStart: number, playh
 }
 export function magneticBoundary(p: Project, clip: Clip, rawTime: number, playhead: number, thresholdSeconds: number): number {
   const boundary=snap(rawTime,p.fps);
-  const targets=[0,playhead,...p.clips.filter(c=>c.id!==clip.id).flatMap(c=>[c.start,clipEnd(c)])];
+  const targets=[0,playhead,...(p.markers??[]),...p.clips.filter(c=>c.id!==clip.id).flatMap(c=>[c.start,clipEnd(c)])];
   let best=boundary,distance=thresholdSeconds+EPSILON;
   for(const target of targets){const delta=Math.abs(target-boundary);if(delta<distance){distance=delta;best=target;}}
   return snap(best,p.fps);

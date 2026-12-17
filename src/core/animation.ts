@@ -2,8 +2,8 @@ import type { Clip, Project } from './project';
 
 /** Keyframe positions are in source/content seconds, not timeline seconds. */
 export type AnimatedProperty = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume';
-export type Easing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
-export const EASINGS:readonly Easing[]=['linear','ease-in','ease-out','ease-in-out'];
+export type Easing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'hold' | 'sine-in' | 'sine-out';
+export const EASINGS:readonly Easing[]=['linear','ease-in','ease-out','ease-in-out','hold','sine-in','sine-out'];
 /** El modo pertenece al tramo que empieza en esta clave. */
 export interface Keyframe { at: number; value: number; easing?:Easing }
 export type KeyframeMap = Partial<Record<AnimatedProperty, Keyframe[]>>;
@@ -26,7 +26,7 @@ export function animatedValue(clip: Clip, property: AnimatedProperty, timelineTi
   let low=1,high=keys.length-1;
   while(low<high){const mid=(low+high)>>>1;if(keys[mid].at<at)low=mid+1;else high=mid;}
   const before=keys[low-1],after=keys[low],progress=(at-before.at)/(after.at-before.at);
-  const eased=before.easing==='ease-in'?progress*progress:before.easing==='ease-out'?1-(1-progress)*(1-progress):before.easing==='ease-in-out'?(progress<.5?2*progress*progress:1-2*(1-progress)*(1-progress)):progress;
+  const eased=before.easing==='hold'?(progress>=1?1:0):before.easing==='sine-in'?1-Math.cos(progress*Math.PI/2):before.easing==='sine-out'?Math.sin(progress*Math.PI/2):before.easing==='ease-in'?progress*progress:before.easing==='ease-out'?1-(1-progress)*(1-progress):before.easing==='ease-in-out'?(progress<.5?2*progress*progress:1-2*(1-progress)*(1-progress)):progress;
   return before.value+(after.value-before.value)*eased;
 }
 export function resolveClipAt(clip: Clip, timelineTime: number): Clip {

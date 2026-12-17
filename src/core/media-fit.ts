@@ -26,3 +26,9 @@ export function setCropPosition(project:Project,id:string,axis:'cropX'|'cropY',v
  if(!clip||(clip.kind!=='image'&&clip.kind!=='video')||(axis!=='cropX'&&axis!=='cropY')||!Number.isFinite(value)||value<0||value>100||project.tracks.find(t=>t.id===clip.trackId)?.locked||(clip[axis]??50)===value)return project;
  return {...project,clips:project.clips.map(c=>{if(c.id!==id)return c;const next={...c};if(value===50)delete next[axis];else next[axis]=value;return next;})};
 }
+
+/** Voltea solo medios visuales, conservando recorte y animaciones existentes. */
+export function toggleMediaFlip(project:Project,id:string,axis:'flipX'|'flipY'):Project {
+ const clip=project.clips.find(c=>c.id===id);if(!clip||(clip.kind!=='image'&&clip.kind!=='video')||(axis!=='flipX'&&axis!=='flipY')||project.tracks.find(t=>t.id===clip.trackId)?.locked)return project;
+ return {...project,clips:project.clips.map(c=>{if(c.id!==id)return c;const next={...c};if(c[axis])delete next[axis];else next[axis]=true;return next;})};
+}
