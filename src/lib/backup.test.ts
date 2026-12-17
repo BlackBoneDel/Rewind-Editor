@@ -81,3 +81,8 @@ it('rechaza una cabecera que declara más bytes de los disponibles',async()=>{
   const bytes=new Uint8Array(13);bytes.set(new TextEncoder().encode('REWIND1\n'));new DataView(bytes.buffer).setUint32(8,200,true);
   await expect(readBackup(new Blob([bytes]))).rejects.toThrow('cabecera');
 });
+it('conserva el orden individual al empaquetar y reasignar los medios',async()=>{
+  const p=demoProject();p.layerOrder=['demo-title','demo-clip','eliminado'];const files=new Map([['demo-coast',new Blob(['imagen'])]]);
+  const restored=await readBackup(await createBackup(p,files));const rekeyed=rekeyBackup(restored.project,restored.files,()=> 'medio-nuevo');
+  expect(rekeyed.project.layerOrder).toEqual(p.layerOrder);expect(projectValid(rekeyed.project)).toBe(true);expect(rekeyed.project.clips[0].assetId).toBe('medio-nuevo');
+});
