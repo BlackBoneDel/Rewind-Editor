@@ -5,7 +5,7 @@ test('proyecto nuevo: video, audio y texto en línea de tiempo, visor y reapertu
  test.setTimeout(90000);
  await page.goto('/');await page.getByRole('button',{name:'Crear proyecto'}).click();await expect(page.locator('.saved')).toContainText('Guardado');
  await page.getByRole('button',{name:'Mover biblioteca al otro lado'}).click();await page.getByRole('button',{name:'Mover línea de tiempo arriba'}).click();await page.getByRole('separator',{name:'Ajustar ancho de biblioteca'}).focus();await page.keyboard.press('ArrowLeft');
- const media=page.locator('input[accept="video/*,audio/*,image/*"][multiple]');
+ const media=page.locator('input[accept^="video/*,audio/*,image/*"][multiple]');
  await media.setInputFiles([resolve('tests/fixtures/sync-flash.webm'),resolve('tests/fixtures/tono.wav')]);
  await expect(page.getByRole('button',{name:'Añadir sync-flash.webm',exact:true})).toBeVisible({timeout:30000});
  await page.getByRole('button',{name:'Audio',exact:true}).first().click();await expect(page.getByRole('button',{name:'Añadir tono.wav',exact:true})).toBeVisible({timeout:30000});

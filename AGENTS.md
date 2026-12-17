@@ -61,3 +61,4 @@ Una clave puede tener `easing`: `linear`, `ease-in`, `ease-out` o `ease-in-out`,
 - `exportVideoSize` calcula el mismo ancho par que ve el usuario y usa WebM. La prueba `export-truth.spec.ts` inspecciona paquetes reales para FPS y dimensiones; 4K es optativo por coste. La codificación es con pérdida y depende del navegador.
 
 - `workspace-layout.ts` valida y limita preferencias locales de tamaños/posición de paneles. `WorkspaceControls.tsx` proporciona divisores con captura de puntero, teclado y controles de acoplamiento. La disposición es por navegador, no cambia proyecto ni deshacer; debe seguir siendo utilizable en pantallas estrechas.
+- Los contenedores MP4/WebM etiquetados como vídeo sin dimensiones se inspeccionan con Mediabunny: solo se clasifican como audio si tienen pista de audio y ninguna de vídeo. Mantén los límites de espera y la limpieza. Los alias MIME/extensión no certifican reproducción ni decodificación para exportar.

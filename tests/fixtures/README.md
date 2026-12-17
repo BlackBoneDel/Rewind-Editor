@@ -38,3 +38,13 @@ ffmpeg -y -f lavfi -i 'color=c=white:s=160x90:r=10:d=4' -f lavfi -i 'sine=freque
 ```sh
 ffmpeg -y -f lavfi -i 'color=c=white:s=160x90:r=10:d=2' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=2' -f lavfi -i 'sine=frequency=880:sample_rate=44100:duration=2' -filter_complex '[1:a][2:a]amerge=inputs=2[a]' -map 0:v -map '[a]' -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libvorbis tests/fixtures/vorbis-stereo.webm
 ```
+
+- `audio-660.{flac,aac,ogg,opus,m4a,weba,webm,mp4}`: tono mono sintético de 660 Hz, 48 kHz y 1 segundo. FLAC es sin pérdida; AAC usa ADTS o MP4; OGG contiene Vorbis y OPUS/WebM contienen Opus. `weba` y `webm` tienen los mismos bytes, y `mp4` contiene solo audio; sirven para comprobar la clasificación por pistas cuando el sistema etiqueta el contenedor como vídeo.
+
+```sh
+for spec in 'flac flac flac' 'aac aac adts' 'ogg libvorbis ogg' 'opus libopus opus' 'm4a aac mp4' 'weba libopus webm' 'mp4 aac mp4'; do
+  set -- $spec
+  ffmpeg -y -f lavfi -i 'sine=frequency=660:sample_rate=48000:duration=1' -c:a "$2" -b:a 64k -f "$3" "tests/fixtures/audio-660.$1"
+done
+cp tests/fixtures/audio-660.weba tests/fixtures/audio-660.webm
+```
