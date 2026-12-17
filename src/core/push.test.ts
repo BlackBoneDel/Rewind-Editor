@@ -1,0 +1,15 @@
+import {describe,expect,it} from 'vitest';
+import {addPush,pushDefinition} from './push';
+import {COVER_DIRECTIONS,type CoverDirection} from './cover';
+import {animatedValue} from './animation';
+import {demoProject,projectValid,type Project} from './project';
+function project():Project{const p=demoProject(),lower={...p.clips[0],start:.2,duration:2,offset:.3},upper={...lower,id:'upper',trackId:'top',start:1.2,duration:3,offset:.5};return {...p,tracks:[{id:'top',kind:'video',name:'Superior',muted:false,hidden:false,locked:false},...p.tracks],clips:[lower,upper]};}
+describe('empuje',()=>{
+ it.each(COVER_DIRECTIONS)('$name mueve ambos clips y conserva audio y validez',({id})=>{const p=project(),out=addPush(p,'upper',id,5),[lower,upper]=out.clips,axis=id==='left'||id==='right'?'x':'y',size=axis==='x'?p.width:p.height,sign=id==='left'||id==='up'?-1:1;expect(projectValid(out)).toBe(true);expect(lower.volume).toBe(p.clips[0].volume);expect(upper.volume).toBe(p.clips[1].volume);expect(upper.keyframes![axis]![0]).toEqual({at:.5,value:sign*size});expect(upper.keyframes![axis]![1].at).toBeCloseTo(1.5);expect(lower.keyframes![axis]![0].at).toBeCloseTo(1.3);expect(lower.keyframes![axis]![1].value).toBe(-sign*size);expect(animatedValue(lower,axis,.5)).toBe(0);expect(animatedValue(lower,axis,1.7)).toBeCloseTo(-sign*size/2);expect(animatedValue(upper,axis,1.7)).toBeCloseTo(sign*size/2);expect(animatedValue(upper,axis,2.2)).toBeCloseTo(0);});
+ it('limita el tiempo al valor elegido o al solapamiento',()=>{const p=project();expect(pushDefinition(p,'upper','left',.25)?.duration).toBe(.25);expect(pushDefinition(p,'upper','left',8)?.duration).toBeCloseTo(1);});
+ it('no actúa si la pista inferior o superior está bloqueada',()=>{for(const trackIndex of [0,2]){const p=project();p.tracks[trackIndex].locked=true;expect(addPush(p,'upper','left',1)).toBe(p);}});
+ it.each([0,1])('rechaza transformaciones en el clip %s',index=>{for(const [prop,value] of [['x',1],['y',1],['scale',2],['rotation',1]] as const){const p=project();p.clips[index][prop]=value;expect(addPush(p,'upper','left',1)).toBe(p);}});
+ it.each([0,1])('no sustituye claves del clip %s',index=>{for(const prop of ['x','y','scale','rotation'] as const){const p=project();p.clips[index].keyframes={[prop]:[{at:0,value:1}]};expect(addPush(p,'upper','left',1)).toBe(p);}});
+ it('rechaza parámetros inválidos, candidatos ausentes y tiempos imprecisos',()=>{const p=project();for(const seconds of [0,-1,NaN,Infinity])expect(addPush(p,'upper','left',seconds)).toBe(p);expect(addPush(p,'upper','bad' as CoverDirection,1)).toBe(p);expect(addPush(p,'missing','left',1)).toBe(p);const q=project();q.clips[0].offset=Number.MAX_VALUE;expect(addPush(q,'upper','left',1)).toBe(q);const r=project();r.width=Infinity;expect(addPush(r,'upper','left',1)).toBe(r);});
+ it('no toca clips ajenos',()=>{const p=project();p.clips.push({...p.clips[0],id:'later',start:50});const result=addPush(p,'upper','left',1);expect(result.clips[2]).toBe(p.clips[2]);});
+});

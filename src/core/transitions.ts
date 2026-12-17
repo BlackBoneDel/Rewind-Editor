@@ -34,8 +34,9 @@ export function dissolveCandidate(project:Project,id:string):DissolveCandidate|n
   return {lowerId:candidates[0].id,duration};
 }
 
-/** Aplica un fundido de entrada durante todo el solapamiento, sin tocar el clip inferior. */
-export function addDissolve(project:Project,id:string):Project {
-  const candidate=dissolveCandidate(project,id);if(!candidate)return project;
-  return {...project,clips:project.clips.map(c=>c.id===id?{...c,keyframes:{...c.keyframes,opacity:[{at:c.offset,value:0},{at:c.offset+candidate.duration,value:1}]}}:c)};
+/** Aplica un fundido limitado al solapamiento, sin tocar el clip inferior. */
+export function addDissolve(project:Project,id:string,seconds?:number):Project {
+  const candidate=dissolveCandidate(project,id),clip=project.clips.find(c=>c.id===id);if(!candidate||!clip||(seconds!==undefined&&(!Number.isFinite(seconds)||seconds<=0)))return project;
+  const duration=seconds===undefined?candidate.duration:Math.min(seconds,candidate.duration),end=clip.offset+duration;if(!Number.isFinite(end)||end<=clip.offset)return project;
+  return {...project,clips:project.clips.map(c=>c.id===id?{...c,keyframes:{...c.keyframes,opacity:[{at:c.offset,value:0},{at:end,value:1}]}}:c)};
 }
