@@ -1,0 +1,11 @@
+import {describe,expect,it} from 'vitest';
+import {addSpinTransition,spinTransitionDefinition,type SpinTransitionKind} from './spin-transition';
+import {animatedValue} from './animation';
+import {demoProject,projectValid,type Project} from './project';
+function project():Project{const p=demoProject(),lower={...p.clips[0],duration:2},upper={...lower,id:'upper',trackId:'top',start:1,duration:3,offset:.5,rotation:20};return {...p,tracks:[{id:'top',kind:'video',name:'Superior',muted:false,hidden:false,locked:false},...p.tracks],clips:[lower,upper]};}
+describe('giro y disolución',()=>{
+ it.each([{kind:'clockwise',start:-160},{kind:'counterclockwise',start:200}] as const)('$kind sincroniza giro y opacidad',({kind,start})=>{const p=project(),next=addSpinTransition(p,'upper',kind,.4),[lower,upper]=next.clips;expect(projectValid(next)).toBe(true);expect(lower).toBe(p.clips[0]);expect(upper.volume).toBe(p.clips[1].volume);expect(upper.keyframes?.rotation).toEqual([{at:.5,value:start},{at:.9,value:20}]);expect(upper.keyframes?.opacity).toEqual([{at:.5,value:0},{at:.9,value:1}]);expect(animatedValue(upper,'rotation',1.2)).toBeCloseTo((start+20)/2);expect(animatedValue(upper,'opacity',1.2)).toBeCloseTo(.5);});
+ it('limita duración y conserva claves distintas',()=>{const p=project();p.clips[1].keyframes={x:[{at:.5,value:42}]};const n=addSpinTransition(p,'upper','clockwise',10);expect(n.clips[1].keyframes?.rotation?.[1].at).toBe(1.5);expect(n.clips[1].keyframes?.x).toEqual([{at:.5,value:42}]);});
+ it('rechaza claves de rotación, opacidad o pista bloqueada',()=>{for(const property of ['rotation','opacity'] as const){const p=project();p.clips[1].keyframes={[property]:[{at:.5,value:1}]};expect(addSpinTransition(p,'upper','clockwise',1)).toBe(p);}const q=project();q.tracks[0].locked=true;expect(addSpinTransition(q,'upper','clockwise',1)).toBe(q);});
+ it('rechaza parámetros y límites numéricos inválidos',()=>{const p=project();for(const seconds of [0,-1,NaN,Infinity,Number.MIN_VALUE])expect(addSpinTransition(p,'upper','clockwise',seconds)).toBe(p);expect(addSpinTransition(p,'upper','bad' as SpinTransitionKind,1)).toBe(p);expect(addSpinTransition(p,'missing','clockwise',1)).toBe(p);const q=project();q.clips[1].rotation=Number.MAX_VALUE;expect(spinTransitionDefinition(q,'upper','counterclockwise',1)).toBeNull();});
+});
