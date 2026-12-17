@@ -37,3 +37,5 @@ Las claves de `volume` usan segundos de contenido y valores de 0 a 1. `src/core/
 El fundido cruzado de audio (`src/core/audio-crossfade.ts`) crea dos pares de claves de volumen sincronizadas en una operación. Rechaza ambigüedad, bloqueo, silencio y claves existentes; no mueve clips ni modifica video. Se mantiene fijo al mover o recortar y el saliente queda en silencio tras el cruce.
 
 El navegador de claves del inspector salta al tiempo exacto de fuente, incluso fuera de la rejilla; no lo redondees antes de editar o eliminar una clave existente. La tolerancia selecciona solamente la clave más próxima, para no borrar vecinas importadas. Las claves fuera del recorte se conservan y no aparecen en el navegador.
+
+Las formas de onda (`src/lib/waveform.ts`) son 512 picos temporales derivados de WAV PCM preparados y validados, no datos persistidos ni un segundo decodificador. Respetan el recorte y desaparecen al liberar/expulsar la caché. No representan volumen ni efectos; el cálculo cede el hilo y respeta cancelación.

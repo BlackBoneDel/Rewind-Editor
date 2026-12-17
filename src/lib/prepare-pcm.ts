@@ -1,5 +1,6 @@
 import {AudioBufferSink,BlobSource,Input,WAVE} from 'mediabunny';
 import {withDeadline} from './deadline';
+import {buildWaveform} from './waveform';
 import {MAX_PREPARED_BLOCKS,MAX_PREPARED_BYTES,MAX_PREPARED_SECONDS,type PreparedAudio,type PreparedBlock} from './prepared-audio';
 
 /** Solo WAVE PCM pequeño y continuo. Ante cualquier duda se usa la decodificación normal. */
@@ -26,7 +27,9 @@ export async function preparePcmWave(blob:Blob,signal:AbortSignal):Promise<Prepa
    if(blocks.length%8===0)await ask(()=>new Promise<void>(resolve=>setTimeout(resolve,0)));
   }
   if(!blocks.length||Math.abs(end-duration)>0.001)return null;
-  return {blocks,bytes};
+  // Una forma de onda es opcional: un fallo de visualización no debe impedir exportar.
+  let waveform;try{waveform=await buildWaveform(blocks,duration,signal);}catch{waveform=null;}
+  if(signal.aborted)return null;return waveform?{blocks,bytes,waveform}:{blocks,bytes};
  } finally {
   signal.removeEventListener('abort',dispose);input.dispose();
   if(iterator)await withDeadline(()=>iterator!.return(),undefined,1000,'La limpieza del audio preparado').catch(()=>{});

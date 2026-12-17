@@ -1,8 +1,9 @@
 import type {Asset} from '../core/project';
 import {withDeadline} from './deadline';
+import type {Waveform} from './waveform';
 
 export interface PreparedBlock {readonly buffer:AudioBuffer;readonly timestamp:number;readonly duration:number}
-export interface PreparedAudio {readonly blocks:readonly PreparedBlock[];readonly bytes:number}
+export interface PreparedAudio {readonly blocks:readonly PreparedBlock[];readonly bytes:number;readonly waveform?:Waveform}
 export const MAX_PREPARED_BYTES=2*1024*1024;
 export const MAX_PREPARED_TOTAL_BYTES=4*1024*1024;
 export const MAX_PREPARED_ENTRIES=3;
