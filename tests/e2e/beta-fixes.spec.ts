@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 const open=async(page:import('@playwright/test').Page)=>{await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');};
 test('ajustar restablece el zoom del visor sin cambiar el proyecto',async({page})=>{
  await open(page);const screen=page.locator('.preview-screen'),initial=(await screen.boundingBox())!.width;
- await page.getByLabel('Zoom del visor').fill('200');await expect.poll(async()=>(await screen.boundingBox())!.width).toBeGreaterThan(initial*1.8);
+ await page.getByLabel('Zoom del visor').fill('200');await expect(page.locator('.viewer')).toHaveClass(/viewer-expanded/);await expect.poll(async()=>(await screen.boundingBox())!.width).toBeGreaterThan(initial);const viewport=(await page.locator('.preview-viewport').boundingBox())!,frame=(await screen.boundingBox())!;expect(frame.width).toBeLessThanOrEqual(viewport.width+1);expect(frame.height).toBeLessThanOrEqual(viewport.height+1);
  await page.getByRole('button',{name:'Ajustar',exact:false}).click();await expect(page.getByLabel('Zoom del visor')).toHaveValue('100');await expect.poll(async()=>(await screen.boundingBox())!.width).toBeCloseTo(initial,0);
 });
 test('editar texto en el visor cambia el inspector, permite deshacer y persiste',async({page})=>{
@@ -27,10 +27,10 @@ test('clic derecho crea texto en la posición elegida del visor',async({page})=>
 });
 test('el orden por pistas afecta al visor y se guarda con deshacer',async({page})=>{
  await open(page);await page.locator('.timeline-clip.text').click();const screen=page.locator('.preview-screen');
- await expect(screen.locator(':scope > .preview-text')).toHaveCount(1);expect(await screen.locator(':scope > *').evaluateAll(items=>items.map(e=>e.className))).toEqual(['preview-media','preview-text preview-text-button']);
- await page.getByRole('button',{name:'Al fondo'}).click();expect(await screen.locator(':scope > *').evaluateAll(items=>items.map(e=>e.className))).toEqual(['preview-text preview-text-button','preview-media']);
- await page.getByRole('button',{name:'Deshacer',exact:true}).click();expect(await screen.locator(':scope > *').evaluateAll(items=>items.map(e=>e.className))).toEqual(['preview-media','preview-text preview-text-button']);
- await page.getByRole('button',{name:'Rehacer',exact:true}).click();await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();await expect(page.locator('.saved')).toContainText('Guardado');await expect(screen.locator('.preview-media')).toBeVisible();expect(await screen.locator(':scope > *').evaluateAll(items=>items.map(e=>e.className))).toEqual(['preview-text preview-text-button','preview-media']);
+ await expect(screen.locator(':scope > .preview-text')).toHaveCount(1);expect(await screen.locator(':scope > *').evaluateAll(items=>items.map(e=>e.className))).toEqual(['preview-media preview-image','preview-text preview-text-button']);
+ await page.getByRole('button',{name:'Al fondo'}).click();expect(await screen.locator(':scope > *').evaluateAll(items=>items.map(e=>e.className))).toEqual(['preview-text preview-text-button','preview-media preview-image']);
+ await page.getByRole('button',{name:'Deshacer',exact:true}).click();expect(await screen.locator(':scope > *').evaluateAll(items=>items.map(e=>e.className))).toEqual(['preview-media preview-image','preview-text preview-text-button']);
+ await page.getByRole('button',{name:'Rehacer',exact:true}).click();await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();await expect(page.locator('.saved')).toContainText('Guardado');await expect(screen.locator('.preview-media')).toBeVisible();expect(await screen.locator(':scope > *').evaluateAll(items=>items.map(e=>e.className))).toEqual(['preview-text preview-text-button','preview-media preview-image']);
 });
 test('el orden de capas también cambia los fotogramas exportados',async({page,browserName})=>{
  test.skip(browserName!=='chromium','La comparación de píxeles se ejecuta en Chromium.');test.setTimeout(120_000);

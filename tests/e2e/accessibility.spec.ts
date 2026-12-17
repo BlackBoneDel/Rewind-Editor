@@ -61,3 +61,7 @@ test('axe: paneles intercambiados y línea de tiempo superior',async({page})=>{
  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');await page.getByRole('button',{name:'Mover biblioteca al otro lado'}).click();await page.getByRole('button',{name:'Mover línea de tiempo arriba'}).click();await page.getByRole('separator',{name:'Ajustar ancho de biblioteca'}).focus();await page.keyboard.press('ArrowLeft');
  const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(result.violations.filter(v=>v.impact==='critical'||v.impact==='serious')).toEqual([]);
 });
+
+test('axe: visor ampliado mantiene el fondo inerte',async({page})=>{
+ await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');await page.getByRole('button',{name:'Ampliar visor'}).click();await expect(page.locator('header.topbar')).toHaveAttribute('inert','');await expect(page.locator('.timeline')).toHaveAttribute('inert','');const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(result.violations.filter(v=>v.impact==='critical'||v.impact==='serious')).toEqual([]);await page.keyboard.press('Escape');await expect(page.locator('header.topbar')).not.toHaveAttribute('inert','');
+});

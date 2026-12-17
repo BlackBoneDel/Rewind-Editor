@@ -21,9 +21,9 @@ export async function drawVisualClip(context:RenderContext,original:Clip,t:numbe
           ctx.fillStyle=c.bubbleColor;ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+boxWidth-r,y);ctx.quadraticCurveTo(x+boxWidth,y,x+boxWidth,y+r);ctx.lineTo(x+boxWidth,y+boxHeight-r);ctx.quadraticCurveTo(x+boxWidth,y+boxHeight,x+boxWidth-r,y+boxHeight);ctx.lineTo(x+r,y+boxHeight);ctx.quadraticCurveTo(x,y+boxHeight,x,y+boxHeight-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();ctx.fill();
           ctx.save();ctx.beginPath();ctx.rect(x+fontSize*.35,y,Math.max(0,boxWidth-fontSize*.7),boxHeight);ctx.clip();
         }
-        if(!c.bubbleColor){ctx.save();ctx.beginPath();const textHeight=fontSize*1.15*lines.length;ctx.rect(-width*.45,-textHeight/2,width*.9,textHeight);ctx.clip();}
+        if(!c.bubbleColor){ctx.save();ctx.beginPath();const textHeight=fontSize*1.15*lines.length;ctx.rect(-width*(c.textWidth??90)/200,-textHeight/2,width*(c.textWidth??90)/100,textHeight);ctx.clip();}
         ctx.fillStyle=c.color || '#ffffff';ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=8;
-        const textHalf=c.bubbleColor?Math.max(0,width*(c.bubbleWidth??70)/200-fontSize*.35):width*.45;const textX=c.textAlign==='left'?-textHalf:c.textAlign==='right'?textHalf:0;
+        const textHalf=c.bubbleColor?Math.max(0,width*(c.bubbleWidth??70)/200-fontSize*.35):width*(c.textWidth??90)/200;const textX=c.textAlign==='left'?-textHalf:c.textAlign==='right'?textHalf:0;
         for(let i=0;i<lines.length;i++){const y=(i-(lines.length-1)/2)*fontSize*1.15;ctx.fillText(lines[i],textX,y);}
         ctx.restore();
       }
