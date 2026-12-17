@@ -4,11 +4,11 @@ import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';import {sp
 const changes=[
  ['cubrir usa máximo','media-fit.ts',"fit==='cover'?Math.max(width/sourceWidth,height/sourceHeight)","fit==='cover'?Math.min(width/sourceWidth,height/sourceHeight)"],
  ['encajar usa mínimo','media-fit.ts','Math.min(width/sourceWidth,height/sourceHeight);','Math.max(width/sourceWidth,height/sourceHeight);'],
- ['recorte centrado horizontal','media-fit.ts','sx=(sourceWidth-sw)/2','sx=0'],
- ['recorte centrado vertical','media-fit.ts','sy=(sourceHeight-sh)/2','sy=0'],
+ ['recorte centrado horizontal','media-fit.ts','sx=(sourceWidth-sw)*cropX/100','sx=0'],
+ ['recorte centrado vertical','media-fit.ts','sy=(sourceHeight-sh)*cropY/100','sy=0'],
  ['validación de modo','project.ts',"(c.fit==='contain'||c.fit==='cover')","(true)"],
  ['tipo visual','project.ts',"((c.kind==='video'||c.kind==='image') && (c.fit", "((true) && (c.fit"],
- ['pista bloqueada','media-fit.ts','project.tracks.find(t=>t.id===clip.trackId)?.locked','false'],
+ ['pista bloqueada','media-fit.ts',"project.tracks.find(t=>t.id===clip.trackId)?.locked||(clip.fit","false||(clip.fit"],
  ['sin cambio','media-fit.ts',"(clip.fit??'contain')===fit",'false'],
  ['revertir','media-fit.ts','const {fit:_,...rest}=c;return rest;','return c;'],
 ];

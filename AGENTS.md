@@ -42,4 +42,6 @@ Las formas de onda (`src/lib/waveform.ts`) son 512 picos temporales, no datos pe
 
 Una clave puede tener `easing`: `linear`, `ease-in`, `ease-out` o `ease-in-out`, aplicado desde ella hasta la siguiente. Sin atributo el comportamiento es lineal. Visor y exportación comparten `animatedValue`; conserva el modo al editar el valor y valida modos importados. Versiones anteriores pueden ignorarlo o perderlo.
 
-- El ajuste opcional `fit` de imágenes y videos admite `contain` (predeterminado) y `cover` (recorte centrado). El visor usa `object-fit`; la exportación usa `mediaGeometry` para equivalencia con Canvas. No asignar el atributo a texto/audio. Versiones anteriores pueden ignorarlo o perderlo.
+- El ajuste opcional `fit` de imágenes y videos admite `contain` (predeterminado) y `cover` (recorte reposicionable). El visor usa `object-fit`; la exportación usa `mediaGeometry` para equivalencia con Canvas. No asignar el atributo a texto/audio. Versiones anteriores pueden ignorarlo o perderlo.
+
+- `cropX`/`cropY` opcionales son porcentajes finitos de 0 a 100 (predeterminado 50) en imagen/video. Solo afectan a `cover`, se conservan al alternar `contain` y deben coincidir entre `object-position` y la geometría de exportación. Versiones anteriores pueden ignorarlos o perderlos.
