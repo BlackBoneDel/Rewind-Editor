@@ -21,6 +21,8 @@ async function waitBackgroundPreview(page:import('@playwright/test').Page){
  catch(error){const alerts=await page.locator('.background-panel [role=alert]').allTextContents();throw new Error(`No apareció la vista previa. Alertas: ${JSON.stringify(alerts)}. ${error}`);}
 }
 test('JPG permite seleccionar el fondo y descarta vista previa obsoleta',async({page})=>{
+ page.on('console',msg=>{if(msg.type()==='error')console.log('DIAGNÓSTICO WEB WORKER:',msg.text());});
+ await page.addInitScript(()=>{const NativeWorker=window.Worker;window.Worker=class extends NativeWorker {constructor(url:string|URL,options?:WorkerOptions){super(url,options);this.addEventListener('error',event=>console.error('Worker:',event.message,event.filename,event.lineno,event.colno));}};});
  await openImage(page,'image/jpeg');await page.getByLabel('Posición horizontal del fondo').fill('5');await page.getByLabel('Posición vertical del fondo').fill('5');await page.getByRole('button',{name:'Previsualizar fondo eliminado'}).click();await waitBackgroundPreview(page);await page.getByLabel('Tolerancia de color').fill('20');await expect(page.getByAltText('Vista previa con el fondo eliminado')).toHaveCount(0);await page.getByRole('button',{name:'Previsualizar fondo eliminado'}).click();await waitBackgroundPreview(page);await page.getByRole('button',{name:'+ Pista de audio'}).click();await expect(page.getByRole('button',{name:'Aplicar imagen sin fondo'})).toHaveCount(0);await expect(page.locator('.timeline-clip.image')).toContainText('fondo.jpg');
 });
 
