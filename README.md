@@ -55,7 +55,7 @@ npm run test:e2e
 # Con el servidor ya iniciado en el puerto 5174, prueba de duración (imagen estática):
 npm run test:stress
 # Exportación sintética con VFR, mezcla de audio y texto:
-REWIND_COMPLEX_SECONDS=60 npm run test:stress:complex
+REWIND_COMPLEX_SECONDS=60 REWIND_COMPLEX_REPORT=1 REWIND_COMPLEX_TIMEOUT_MS=900000 npm run test:stress:complex
 ```
 
 La revisión manual incremental, sus riesgos y el primer avance de fase 3 están en [`docs/AUDITORIA-MANUAL.md`](docs/AUDITORIA-MANUAL.md).
