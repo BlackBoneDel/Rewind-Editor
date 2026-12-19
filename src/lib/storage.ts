@@ -1,6 +1,6 @@
 import { projectValid, type Project } from '../core/project';
+import {openEditorDatabase} from './idb-open';
 
-const DB = 'rewind-editor';
 const CURRENT = 'current';
 const PREVIOUS = 'previous';
 const LEGACY_PROJECT = 'legacy';
@@ -10,17 +10,7 @@ function projectKeys(id:string) {
   if(!validProjectId(id))throw new Error('Identificador de proyecto inválido.');
   return id===LEGACY_PROJECT ? {current:CURRENT,previous:PREVIOUS,recovery:'recovery-'} : {current:`project:${id}:current`,previous:`project:${id}:previous`,recovery:`project:${id}:recovery-`};
 }
-function openDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB, 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('projects');
-      request.result.createObjectStore('assets');
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
+function openDB():Promise<IDBDatabase>{return openEditorDatabase(typeof indexedDB==='undefined'?undefined:indexedDB);}
 async function perform<T>(store: string, mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
