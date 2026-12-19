@@ -9,10 +9,12 @@ export const MAX_PREPARED_TOTAL_BYTES=4*1024*1024;
 export const MAX_PREPARED_ENTRIES=3;
 export const MAX_PREPARED_SECONDS=10;
 export const MAX_PREPARED_BLOCKS=256;
+export const MAX_WAVEFORM_SECONDS=120;
+export const MAX_WAVEFORM_BYTES=64*1024*1024;
 type Loader=(blob:Blob,signal:AbortSignal)=>Promise<PreparedAudio|null>;
 const load:Loader=async(blob,signal)=>{const {preparePcmWave}=await import('./prepare-pcm');if(signal.aborted)return null;return preparePcmWave(blob,signal);};
 type WaveLoader=(blob:Blob,signal:AbortSignal)=>Promise<Waveform|null>;
-const loadWave:WaveLoader=async(blob,signal)=>{const {analyzeMp3Waveform}=await import('./analyze-mp3');if(signal.aborted)return null;return analyzeMp3Waveform(blob,signal);};
+const loadWave:WaveLoader=async(blob,signal)=>{const {analyzeWaveform}=await import('./analyze-waveform');if(signal.aborted)return null;return analyzeWaveform(blob,signal);};
 type CacheEntry={kind:'pcm';audio:PreparedAudio;bytes:number}|{kind:'waveform';waveform:Waveform;bytes:0};
 
 /** El MIME y los metadatos son solo un filtro; el decodificador verifica el contenido real. */
@@ -20,9 +22,9 @@ export function eligibleForPreparation(asset:Pick<Asset,'kind'|'mime'|'duration'
  return asset.kind==='audio' && /^audio\/(?:wav|wave|x-wav|vnd\.wave)$/i.test(asset.mime) && Number.isFinite(asset.duration) && asset.duration>0 && asset.duration<=MAX_PREPARED_SECONDS && asset.size===blob.size && blob.size>0 && blob.size<=MAX_PREPARED_BYTES;
 }
 
-/** MP3 solo para visualización; el exportador mantiene su decodificación normal. */
-export function eligibleForMp3Waveform(asset:Pick<Asset,'kind'|'mime'|'duration'|'size'>,blob:Blob):boolean {
- return asset.kind==='audio' && /^audio\/(?:mpeg|mp3|x-mp3)$/i.test(asset.mime) && Number.isFinite(asset.duration) && asset.duration>0 && asset.duration<=MAX_PREPARED_SECONDS && asset.size===blob.size && blob.size>0 && blob.size<=MAX_PREPARED_BYTES;
+/** Análisis manual por bloques, solo visual. Los WAV PCM pequeños usan preparación existente. */
+export function eligibleForVisualWaveform(asset:Pick<Asset,'kind'|'mime'|'duration'|'size'>,blob:Blob):boolean {
+ return !eligibleForPreparation(asset,blob) && asset.kind==='audio' && /^(?:audio\/(?:wav|wave|x-wav|vnd\.wave|mpeg|mp3|x-mp3|aac|aacp|flac|x-flac|ogg|opus|webm|mp4|x-m4a|m4a)|video\/(?:mp4|webm|ogg|quicktime))$/i.test(asset.mime) && Number.isFinite(asset.duration) && asset.duration>0 && asset.duration<=MAX_WAVEFORM_SECONDS && asset.size===blob.size && blob.size>0 && blob.size<=MAX_WAVEFORM_BYTES;
 }
 
 /** Caché LRU por identidad exacta de Blob; solo muestras temporales, nunca guardadas ni subidas. */
@@ -35,7 +37,7 @@ export class PreparedAudioCache {
  async prepare(asset:Pick<Asset,'kind'|'mime'|'duration'|'size'>,blob:Blob):Promise<'ready'|'skipped'|'cancelled'|'failed'> {return this.prepareEntry(asset,blob,'pcm');}
  async analyzeWaveform(asset:Pick<Asset,'kind'|'mime'|'duration'|'size'>,blob:Blob):Promise<'ready'|'skipped'|'cancelled'|'failed'> {return this.prepareEntry(asset,blob,'waveform');}
  private async prepareEntry(asset:Pick<Asset,'kind'|'mime'|'duration'|'size'>,blob:Blob,kind:'pcm'|'waveform'):Promise<'ready'|'skipped'|'cancelled'|'failed'> {
-  if(!(kind==='pcm'?eligibleForPreparation(asset,blob):eligibleForMp3Waveform(asset,blob)))return 'skipped';
+  if(!(kind==='pcm'?eligibleForPreparation(asset,blob):eligibleForVisualWaveform(asset,blob)))return 'skipped';
   const cached=this.entries.get(blob);
   if(cached){if(cached.kind!==kind)return 'skipped';this.cancel();this.entries.delete(blob);this.entries.set(blob,cached);return 'ready';}
   this.cancel();const controller=new AbortController();this.active={blob,controller};
@@ -46,11 +48,11 @@ export class PreparedAudioCache {
    await new Promise<void>(resolve=>setTimeout(resolve,150));if(controller.signal.aborted)return;
    // Si un decodificador no termina tras abortarlo, no iniciar otro en paralelo.
    if(this.inFlight){result='failed';return;}
-   let timedOut=false;const timer=setTimeout(()=>{timedOut=true;controller.abort();},15_000);
-   try{const loaded=await withDeadline(()=>{const task:Promise<PreparedAudio|Waveform|null>=Promise.resolve().then(async()=>kind==='pcm'?await this.loader(blob,controller.signal):await this.waveLoader(blob,controller.signal));this.inFlight=task;void task.then(()=>{if(this.inFlight===task)this.inFlight=null;},()=>{if(this.inFlight===task)this.inFlight=null;});return task;},controller.signal,15_000,'La preparación de audio');if(controller.signal.aborted){if(timedOut)result='failed';return;}
+   let timedOut=false;const timer=setTimeout(()=>{timedOut=true;controller.abort();},kind==='pcm'?15_000:60_000);
+   try{const loaded=await withDeadline(()=>{const task:Promise<PreparedAudio|Waveform|null>=Promise.resolve().then(async()=>kind==='pcm'?await this.loader(blob,controller.signal):await this.waveLoader(blob,controller.signal));this.inFlight=task;void task.then(()=>{if(this.inFlight===task)this.inFlight=null;},()=>{if(this.inFlight===task)this.inFlight=null;});return task;},controller.signal,kind==='pcm'?15_000:60_000,'La preparación de audio');if(controller.signal.aborted){if(timedOut)result='failed';return;}
     let candidate:CacheEntry;
     if(kind==='pcm'){const audio=loaded as PreparedAudio|null;if(!audio || !Number.isSafeInteger(audio.bytes)||audio.bytes<=0||audio.bytes>MAX_PREPARED_BYTES||!audio.blocks.length||audio.blocks.length>MAX_PREPARED_BLOCKS){result='failed';return;}candidate={kind:'pcm',audio,bytes:audio.bytes};}
-    else{const waveform=loaded as Waveform|null;if(!waveform||!Number.isFinite(waveform.duration)||waveform.duration<=0||waveform.duration>MAX_PREPARED_SECONDS||!(waveform.peaks instanceof Uint8Array)||waveform.peaks.length!==WAVEFORM_BINS){result='failed';return;}candidate={kind:'waveform',waveform,bytes:0};}
+    else{const waveform=loaded as Waveform|null;if(!waveform||!Number.isFinite(waveform.duration)||waveform.duration<=0||waveform.duration>MAX_WAVEFORM_SECONDS||!(waveform.peaks instanceof Uint8Array)||waveform.peaks.length!==WAVEFORM_BINS){result='failed';return;}candidate={kind:'waveform',waveform,bytes:0};}
     let bytes=candidate.bytes;for(const entry of this.entries.values())bytes+=entry.bytes;
     while(this.entries.size && (this.entries.size>=MAX_PREPARED_ENTRIES||bytes>MAX_PREPARED_TOTAL_BYTES)){const oldest=this.entries.keys().next().value!;bytes-=this.entries.get(oldest)!.bytes;this.entries.delete(oldest);}
     this.entries.set(blob,candidate);result='ready';

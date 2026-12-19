@@ -1,0 +1,18 @@
+import {beforeEach,describe,expect,it,vi} from 'vitest';
+const state=vi.hoisted(()=>({channels:1,rate:8000,duration:1,first:0,decodable:true,disposed:0,closed:0,blocks:[] as {timestamp:number;duration:number;buffer:AudioBuffer}[]}));
+vi.mock('./vorbis-decoder',()=>({registerVorbisDecoder:()=>{}}));
+vi.mock('mediabunny',()=>{class Input {async getFormat(){return {};}async getPrimaryAudioTrack(){return {getNumberOfChannels:async()=>state.channels,getSampleRate:async()=>state.rate,computeDuration:async()=>state.duration,getFirstTimestamp:async()=>state.first,canDecode:async()=>state.decodable};}dispose(){state.disposed++;}}class BlobSource {constructor(_blob:Blob){}}class AudioBufferSink {constructor(_track:unknown){}async *buffers(){try{for(const item of state.blocks)yield item;}finally{state.closed++;}}}return {ALL_FORMATS:[],Input,BlobSource,AudioBufferSink};});
+import {analyzeWaveform} from './analyze-waveform';
+import {MAX_WAVEFORM_BYTES,MAX_WAVEFORM_SECONDS} from './prepared-audio';
+function block(timestamp:number,length:number,level:number,channels=1,rate=8000){const data=Array.from({length:channels},()=>new Float32Array(length).fill(level));return {timestamp,duration:length/rate,buffer:{length,numberOfChannels:channels,sampleRate:rate,getChannelData:(index:number)=>data[index]} as AudioBuffer};}
+const run=(signal=new AbortController().signal)=>analyzeWaveform(new Blob(['media']),signal);
+beforeEach(()=>{Object.assign(state,{channels:1,rate:8000,duration:1,first:0,decodable:true,disposed:0,closed:0,blocks:[block(0,4000,.5),block(.5,4000,0)]});});
+describe('forma de onda por bloques',()=>{
+ it('reúne picos reales sin retener muestras y libera recursos',async()=>{const result=await run();expect(result?.duration).toBe(1);expect(result?.peaks.length).toBe(512);expect(Math.max(...result!.peaks.slice(0,256))).toBe(128);expect(Math.max(...result!.peaks.slice(256))).toBe(0);expect(state.disposed).toBe(1);expect(state.closed).toBe(1);});
+ it('considera ambos canales sin cancelarlos',async()=>{const b=block(0,8000,0,2);const right=new Float32Array(8000).fill(-.75);const left=new Float32Array(8000);b.buffer.getChannelData=(i:number)=>i===0?left:right;state.channels=2;state.blocks=[b];expect(Math.max(...(await run())!.peaks)).toBe(192);});
+ it('admite prerroll negativo descartado por el decodificador',async()=>{state.first=-.0065;expect((await run())?.peaks.length).toBe(512);});
+ it('no inventa picos ante huecos, solapamientos o muestras inválidas',async()=>{for(const timestamp of [.49,.51]){state.blocks=[block(0,4000,.5),block(timestamp,4000,0)];expect(await run()).toBeNull();}state.blocks=[block(0,8000,NaN)];expect(await run()).toBeNull();});
+ it('rechaza bloques incompatibles y final incompleto',async()=>{state.blocks=[block(0,4000,.5,2),block(.5,4000,0)];expect(await run()).toBeNull();state.blocks=[block(0,4000,.5)];expect(await run()).toBeNull();expect(state.closed).toBe(2);});
+ it('aplica límites y no decodifica sin soporte',async()=>{for(const [key,value] of [['duration',MAX_WAVEFORM_SECONDS+.1],['rate',192000],['channels',3],['first',.3],['decodable',false]] as const){const old=state[key];Object.assign(state,{[key]:value});expect(await run()).toBeNull();Object.assign(state,{[key]:old});}expect(state.closed).toBe(0);});
+ it('rechaza archivos vacíos, excesivos y señales ya canceladas',async()=>{expect(await analyzeWaveform(new Blob([]),new AbortController().signal)).toBeNull();expect(await analyzeWaveform({size:MAX_WAVEFORM_BYTES+1} as Blob,new AbortController().signal)).toBeNull();const abort=new AbortController();abort.abort();expect(await run(abort.signal)).toBeNull();expect(state.disposed).toBe(0);});
+});

@@ -4,10 +4,11 @@
 
 - El zoom superior al 100 % amplía el visor y mantiene el fotograma completo dentro del espacio disponible. «Ampliar visor» lo abre también sin cambiar el zoom; «Ajustar», «Cerrar visor ampliado» o Escape lo devuelven al editor. El tamaño máximo depende del espacio de pantalla y de la relación del proyecto: no se puede llenar un rectángulo de otra proporción sin recortar o deformar. El zoom nunca cambia la exportación.
 - Las copias completas están en su propia sección, dentro del área desplazable de la biblioteca, en lugar de ocupar una franja fija encima del pie.
-- Se puede arrastrar el texto en el visor y ajustar allí su tamaño y el ancho del recuadro. El ancho sin burbuja se guarda en el proyecto y se usa también al exportar; versiones anteriores pueden ignorarlo. Si la línea no cabe, se recorta: añade saltos o amplía el recuadro. Con burbuja se ajusta su ancho existente. Las pistas bloqueadas no permiten modificarlo.
-- Ya era posible importar PNG/JPG y otros formatos de imagen y cambiar posición/escala en el inspector. Se añadió selección y arrastre de imagen en el visor y un control rápido de escala. Un PNG transparente conserva su transparencia en la composición. **Eliminar automáticamente el fondo no está implementado.**
+- Se puede arrastrar el texto en el visor y ajustar allí su tamaño y el ancho del recuadro. El ancho sin burbuja se guarda en el proyecto y se usa también al exportar; versiones anteriores pueden ignorarlo. Los tiradores permiten escalar y ajustar el ancho centrado del recuadro; si la línea no cabe, se recorta: añade saltos o amplía el recuadro. Con burbuja se ajusta su ancho existente. Las pistas bloqueadas no permiten modificarlo.
+- Ya era posible importar PNG/JPG y otros formatos de imagen y cambiar posición/escala en el inspector. Se añadió selección y arrastre de imagen en el visor, control rápido y tirador de escala. Un PNG transparente conserva su transparencia en la composición. Se añadió eliminación local de fondos uniformes conectados a un punto elegido, con tolerancia y vista previa. Crea un PNG nuevo conservando el original; no es segmentación automática de personas ni funciona de forma fiable con fondos complejos.
 - Es posible elegir horizontal 16:9, vertical 9:16, cuadrado 1:1 o cine 2.40:1 también en un proyecto abierto. Cambiar el lienzo no reescala ni recoloca clips; revisa el encuadre. Se puede deshacer. Los formatos del proyecto nuevo ya incluían horizontal, vertical y cuadrado.
 - La barra flotante se puede alternar entre horizontal y vertical, mover y restablecer. Ya existían los botones «Ir al inicio» e «Ir al final»; navegan al principio y final de la secuencia, no eliminan el contenido.
+- Eliminación revisable de silencios en clips de audio: umbral, duración mínima y margen configurables; lista de intervalos seleccionables, escucha previa y aplicación deshacible. Mantiene huecos para no desincronizar otras pistas y no modifica el archivo original. Analiza como máximo 10 minutos, 256 MiB y audio mono o estéreo de 8–96 kHz; la decodificación depende del navegador. Un umbral RMS no identifica voz y puede confundir sonido suave con silencio.
 - Se han añadido pruebas automatizadas con tamaños de pantalla de teléfono y controles de ratón/teclado. Son emulaciones: **no certifican compatibilidad con todos los iPhone, Android o tabletas**. Los códecs, memoria, rendimiento, almacenamiento y reproducción en segundo plano dependen del dispositivo.
 
 ## Fases del plan existente
@@ -15,12 +16,49 @@
 La fuente de la hoja de ruta es [FASES.md](FASES.md). Contiene **cuatro fases en total**. La fase 1 está cerrada con alcance limitado; **tres no están cerradas**: las fases 2 y 3 están en curso de forma parcialmente paralela y la fase 4 es futura. Por tanto, después de las dos fases en curso hay **una fase numerada futura**, no tres fases futuras nuevas. No hay fechas ni porcentajes objetivos comprometidos.
 
 1. **Fase 2 — fiabilidad, compatibilidad y recuperación (en curso):** ampliar pruebas en teléfonos y tabletas reales, accesibilidad, códecs, proyectos largos, sincronización y recuperación ante cierres/cuota. La función básica y la copia local existen, pero no garantizan seguridad absoluta de datos.
-2. **Fase 3 — capacidades avanzadas (en curso):** herramientas de imagen y texto, mejor interacción táctil, ajustes de lienzo, rendimiento, proxies, formas de onda, procesamiento en segundo plano y más transiciones. Este incremento cubre una parte de interacción y lienzo, no toda la fase. Propuesta priorizada: selección y redimensionamiento con tiradores directos y pruebas táctiles reales; luego una herramienta de eliminación de fondo opcional, local y con previsualización/confirmación; después mejorar rendimiento con proyectos largos.
-3. **Fase 4 — IA local e interoperabilidad (futura):** investigar modelos, permisos y licencias; comparar e intercambiar proyectos con Concat solo después de pruebas reales. Eliminar silencios de forma inteligente es una propuesta para esta etapa o un incremento de audio de fase 3: debe permitir umbral, duración mínima, margen antes/después, vista previa, selección de qué cortes aplicar y deshacer. No conviene eliminar automáticamente todas las pausas cortas ni prometer detección perfecta de voz.
+2. **Fase 3 — capacidades avanzadas (en curso):** herramientas de imagen y texto, mejor interacción táctil, ajustes de lienzo, rendimiento, proxies, formas de onda, procesamiento en segundo plano y más transiciones. Este incremento cubre una parte de interacción y lienzo, no toda la fase. Propuesta priorizada: ampliar los tiradores y realizar pruebas táctiles reales; ampliar la eliminación de fondo más allá de colores uniformes; después mejorar rendimiento con proyectos largos.
+3. **Fase 4 — IA local e interoperabilidad (futura):** investigar modelos, permisos y licencias; comparar e intercambiar proyectos con Concat solo después de pruebas reales. Se incorporó un primer detector de silencios revisable en audio (fase 3), no reconocimiento de voz ni IA: el usuario debe comprobar los cortes. La fase 4 sigue sin implementar.
 
 ## Recomendaciones adicionales
 
 - Probar archivos reales largos, reproducción/exportación en segundo plano y almacenamiento limitado en dispositivos físicos; ofrecer una copia antes de cambios destructivos.
-- Añadir edición con tiradores accesibles de tamaño y recorte en el visor, sin romper fotogramas clave ni pistas bloqueadas.
+- Ampliar los tiradores del visor con recorte directo y validar en dispositivos físicos; los tiradores de escala y ancho ya respetan pistas bloqueadas e historial.
 - Para eliminación de fondo, conservar siempre el original y aclarar que el resultado puede fallar con bordes finos, pelo o movimiento; no subir medios sin consentimiento.
 - Evitar afirmar precisión profesional, compatibilidad universal o paridad con Concat hasta que se verifiquen. Las capturas del usuario muestran una barra «Download» superpuesta que parece ajena al editor; no forma parte de los controles de Rewind ni se modifica desde este proyecto.
+
+## Verificación del incremento de silencios
+
+En Chromium automatizado se analizaron WAV, MP3 y OGG/Vorbis con una pausa de dos segundos, incluyendo recorte y offset; para WAV se comprobó la selección de cortes, escucha, deshacer/rehacer, persistencia y exportación WAV mediante medición de muestras. También se probó un canal estéreo audible, cancelación previa y rechazo de parámetros inválidos. Esta muestra no acredita todos los códecs, equipos, dispositivos físicos ni detección de voz. El análisis rechaza discontinuidades y audio incompleto en vez de interpretarlos como silencio.
+
+La ejecución de regresión local en Chromium tuvo 304 pruebas aprobadas, 8 omitidas y 1 fallo por espera del tiempo de reproducción; esa prueba pasó al repetirla aisladamente. No equivale a una regresión completa sin fallos. El incremento pasó 1.102 pruebas unitarias, siete pruebas específicas de navegador, compilación y una prueba de subruta/offline; la revisión automática axe de ese panel no detectó infracciones graves o críticas en el escenario probado.
+
+## Verificación de fondos uniformes
+
+La herramienta se limita a PNG/JPG de hasta 4 megapíxeles y 20 MiB. Inspecciona las dimensiones antes de decodificar, ejecuta el procesamiento en un worker y permite seleccionar una zona y tolerancia. En Chromium se verificaron con imágenes sintéticas la transparencia, el sujeto, la selección por puntero, JPG, bloqueo, invalidación al cambiar el proyecto, fallo de almacenamiento, historial, persistencia y PNG exportado. Una prueba de publicación también la ejecutó sin conexión. No se ha verificado segmentación de fondos complejos, vídeo ni dispositivos físicos.
+
+En la regresión Chromium posterior a este incremento se aprobaron **314 pruebas y se omitieron 8** específicas de otros escenarios; no hubo fallos. También pasaron **1.109 pruebas unitarias** y la compilación. Es una ejecución automatizada en Linux, no una certificación en dispositivos físicos ni en otros motores.
+
+## Verificación de tiradores
+
+El tirador diagonal escala imagen o texto desde el centro; el horizontal modifica el ancho centrado del texto o burbuja. Admiten ratón, teclado y gestos táctiles emulados. Se comprobaron historial, bloqueo, persistencia, invalidez por cambios concurrentes, texto rotado, claves de escala y píxeles de PNG exportado. La prueba táctil emulada no sustituye pruebas en teléfonos o tabletas reales. Los tiradores no son un sistema completo de recorte o transformaciones libre.
+
+En una prueba de encuadre se investigó un fallo intermitente: Chromium emitía `seeked` antes de que `drawImage(video)` produjera el fotograma; el primer lienzo era transparente y el mismo fotograma apareció después. La prueba espera ahora un píxel opaco (la exportación tiene fondo opaco) con tiempo límite antes de comprobar colores; no acepta un color incorrecto como válido.
+
+## Almacenamiento local
+
+La biblioteca permite consultar el estado de persistencia y estimaciones de uso y cuota del origen, y solicitar persistencia solo mediante una acción del usuario. Las pruebas simularon concesión, rechazo, ausencia de API y respuesta tardía; no equivalen a una concesión real en todos los navegadores. La persistencia no es una copia ni impide el borrado por el usuario.
+
+### Verificación de este incremento
+
+- **1.123 pruebas unitarias**, compilación de producción y `git diff --check`: aprobados. El empaquetador todavía avisa que un bloque supera 500 kB.
+- Suite Playwright completa en Chromium 133/Linux: **331 aprobadas y 8 omitidas**, entre ellas diagnósticos específicos de WebKit. La suite se ejecutó antes de añadir el quinto caso específico sin `StorageManager`; después, los **5 casos de almacenamiento** pasaron por separado, con concesión/rechazo y API simulados, limpieza ante respuesta tardía y una comprobación axe.
+- La compilación de Pages bajo `/Rewind-Editor/` pasó la prueba offline de importación, análisis, eliminación de fondo, tirador, consulta de almacenamiento y exportación. No confirma acceso sin red en todas las instalaciones ni dispositivos.
+- En una pasada anterior de la suite, dos pruebas fallaron porque sus selectores no contemplaban los nuevos tiradores: se precisó el botón de ajuste y se limitaron las comprobaciones de orden a capas multimedia/texto. Después pasó la suite completa indicada arriba.
+
+Estos resultados no verifican los cambios nuevos en Firefox, WebKit, sistemas operativos distintos de Linux ni dispositivos físicos. No equivalen a cobertura completa ni garantizan la concesión de persistencia por un navegador real.
+
+## Análisis de forma de onda por bloques
+
+Se amplió el análisis manual a audios elegibles de hasta 120 s y 64 MiB, mono o estéreo de 8–96 kHz. El análisis guarda únicamente 512 picos en la caché temporal compartida, no sustituye la decodificación utilizada para exportar y rechaza discontinuidades. Durante el trabajo sigue habiendo memoria temporal del decodificador y del bloque; no se ha establecido un máximo universal del navegador. Los WAV pequeños siguen usando la preparación PCM anterior.
+
+En Chromium 133/Linux se comprobaron muestras sintéticas de WAV, MP3, FLAC, AAC ADTS, OGG/Vorbis, OGG/Opus, M4A, WEBA, WebM y MP4 solo audio. También se comprobó el recorrido de interfaz de un WAV de 12 s y un OGG, picos y silencio, recarga y liberación, WAV exportado idéntico antes y después y rechazo de una discontinuidad Vorbis. Son archivos concretos; no garantizan todos los códecs o navegadores. El análisis anterior específico de MP3 y su campaña de mutaciones histórica no prueban el nuevo analizador.

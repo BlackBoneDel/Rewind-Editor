@@ -1,0 +1,2 @@
+import {removeConnectedBackground} from '../core/remove-background';
+self.onmessage=(event:MessageEvent<{buffer:ArrayBuffer;width:number;height:number;x:number;y:number;tolerance:number}>)=>{try{const {buffer,width,height,x,y,tolerance}=event.data;const result=removeConnectedBackground(new Uint8ClampedArray(buffer),width,height,x,y,tolerance);self.postMessage({buffer:result.pixels.buffer,removed:result.removed},{transfer:[result.pixels.buffer]});}catch(error){self.postMessage({error:error instanceof Error?error.message:'No se pudo procesar la imagen.'});}};
