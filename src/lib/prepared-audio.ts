@@ -22,9 +22,9 @@ export function eligibleForPreparation(asset:Pick<Asset,'kind'|'mime'|'duration'
  return asset.kind==='audio' && /^audio\/(?:wav|wave|x-wav|vnd\.wave)$/i.test(asset.mime) && Number.isFinite(asset.duration) && asset.duration>0 && asset.duration<=MAX_PREPARED_SECONDS && asset.size===blob.size && blob.size>0 && blob.size<=MAX_PREPARED_BYTES;
 }
 
-/** Análisis manual por bloques, solo visual. Los WAV PCM pequeños usan preparación existente. */
+/** Análisis manual por bloques, solo visual; también admite WAV que no se pueda preparar. */
 export function eligibleForVisualWaveform(asset:Pick<Asset,'kind'|'mime'|'duration'|'size'>,blob:Blob):boolean {
- return !eligibleForPreparation(asset,blob) && asset.kind==='audio' && /^(?:audio\/(?:wav|wave|x-wav|vnd\.wave|mpeg|mp3|x-mp3|aac|aacp|flac|x-flac|ogg|opus|webm|mp4|x-m4a|m4a)|video\/(?:mp4|webm|ogg|quicktime))$/i.test(asset.mime) && Number.isFinite(asset.duration) && asset.duration>0 && asset.duration<=MAX_WAVEFORM_SECONDS && asset.size===blob.size && blob.size>0 && blob.size<=MAX_WAVEFORM_BYTES;
+ return asset.kind==='audio' && /^(?:audio\/(?:wav|wave|x-wav|vnd\.wave|mpeg|mp3|x-mp3|aac|aacp|flac|x-flac|ogg|opus|webm|mp4|x-m4a|m4a)|video\/(?:mp4|webm|ogg|quicktime))$/i.test(asset.mime) && Number.isFinite(asset.duration) && asset.duration>0 && asset.duration<=MAX_WAVEFORM_SECONDS && asset.size===blob.size && blob.size>0 && blob.size<=MAX_WAVEFORM_BYTES;
 }
 
 /** Caché LRU por identidad exacta de Blob; solo muestras temporales, nunca guardadas ni subidas. */
@@ -64,6 +64,8 @@ export class PreparedAudioCache {
  clear():void{this.cancel();this.entries.clear();}
  forget(blob:Blob):boolean{const affected=this.active?.blob===blob||this.entries.has(blob);if(this.active?.blob===blob)this.cancel();this.entries.delete(blob);return affected;}
  has(blob:Blob):boolean{return this.entries.has(blob);}
+ hasPrepared(blob:Blob):boolean{return this.entries.get(blob)?.kind==='pcm';}
+ hasWaveformOnly(blob:Blob):boolean{return this.entries.get(blob)?.kind==='waveform';}
  get size():number{return this.entries.size;}
  get waveformOnlyCount():number{let count=0;for(const entry of this.entries.values())if(entry.kind==='waveform')count++;return count;}
  waveform(blob:Blob):Waveform|undefined{const entry=this.entries.get(blob);return entry?.kind==='pcm'?entry.audio.waveform:entry?.waveform;}

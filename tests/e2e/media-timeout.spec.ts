@@ -15,10 +15,10 @@ test('recupera la importación si el navegador no entrega metadatos ni error', a
       return element;
     } as typeof document.createElement;
     const original = window.setTimeout.bind(window);
-    let shortenFirstMetadataTimeout = true;
+    (window as unknown as { shortenMetadataTimeout: boolean }).shortenMetadataTimeout = false;
     window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
-      if (delay === 15000 && shortenFirstMetadataTimeout) {
-        shortenFirstMetadataTimeout = false;
+      if (delay === 15000 && (window as unknown as { shortenMetadataTimeout: boolean }).shortenMetadataTimeout) {
+        (window as unknown as { shortenMetadataTimeout: boolean }).shortenMetadataTimeout = false;
         return original(handler, 30, ...args);
       }
       return original(handler, delay, ...args);
@@ -26,6 +26,7 @@ test('recupera la importación si el navegador no entrega metadatos ni error', a
   });
   await page.goto('/?project=legacy');
   await expect(page.locator('.saved')).toContainText('Guardado');
+  await page.evaluate(() => { (window as unknown as { shortenMetadataTimeout: boolean }).shortenMetadataTimeout = true; });
   const input = page.locator('input[type=file]').first();
   await input.setInputFiles({ name: 'atascado.webm', mimeType: 'video/webm', buffer: Buffer.from('no metadata') });
   await expect(page.locator('.toast[role=status]')).toContainText('La lectura de atascado.webm tardó demasiado');
