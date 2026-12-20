@@ -33,6 +33,8 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps chromium
+      - name: Comprobar primer análisis con caché Vite vacía
+        run: bash scripts/ci-with-annotations.sh node scripts/test-vite-cold-person.mjs
       - run: npm run build -- --base /Rewind-Editor/
       - run: bash scripts/ci-with-annotations.sh node scripts/test-pages-build.mjs
   webkit-storage-diagnostic:

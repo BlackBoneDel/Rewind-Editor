@@ -9,4 +9,5 @@ const earlyIsolationHeaders:Plugin={
  configureServer(server){server.middlewares.use((_request,response,next)=>{for(const [name,value] of Object.entries(headers))response.setHeader(name,value);next();});},
  configurePreviewServer(server){server.middlewares.use((_request,response,next)=>{for(const [name,value] of Object.entries(headers))response.setHeader(name,value);next();});},
 };
-export default defineConfig({ plugins: [earlyIsolationHeaders,react(),offlinePlugin()], server: { host: '0.0.0.0', allowedHosts: true, headers }, preview: { host:'0.0.0.0', allowedHosts:true, headers } });
+// El primer uso del worker no debe descubrir una dependencia y recargar el editor.
+export default defineConfig({ optimizeDeps: {include:['@mediapipe/tasks-vision']}, plugins: [earlyIsolationHeaders,react(),offlinePlugin()], server: { host: '0.0.0.0', allowedHosts: true, headers }, preview: { host:'0.0.0.0', allowedHosts:true, headers } });
