@@ -34,3 +34,7 @@ test('los dos tiradores son accesibles y no generan historial al alcanzar un lí
 test('cancela la previsualización al perder la captura del puntero',async({page})=>{
  await open(page);const handle=page.getByRole('button',{name:'Ajustar ancho del recuadro de texto'}),box=(await handle.boundingBox())!,width=page.getByLabel('Ancho rápido del recuadro');await page.mouse.move(box.x+15,box.y+15);await page.mouse.down();await page.mouse.move(box.x-45,box.y+15);await handle.dispatchEvent('pointercancel',{pointerId:1});await page.mouse.up();await expect(width).toHaveValue('90');await expect(page.getByRole('button',{name:'Deshacer',exact:true})).toBeDisabled();
 });
+
+test('descarta el ancho si el cabezal cambia durante el gesto',async({page})=>{
+ await open(page);await page.locator('.timeline-clip.text').click();const handle=page.getByRole('button',{name:'Ajustar ancho del recuadro de texto'}),box=(await handle.boundingBox())!,width=page.getByLabel('Ancho rápido del recuadro'),initial=await width.inputValue();await page.mouse.move(box.x+15,box.y+15);await page.mouse.down();await page.mouse.move(box.x-25,box.y+15);const before=await page.locator('.timecode').textContent();await page.getByRole('button',{name:'Frame siguiente'}).evaluate((button:HTMLButtonElement)=>button.click());await expect(page.locator('.timecode')).not.toHaveText(before!);await page.mouse.up();await expect(width).toHaveValue(initial);
+});

@@ -84,3 +84,8 @@ En el entorno Linux de 2 CPU y Chromium 133 con SwiftShader, una exportación si
 El tirador circular permite girar imágenes, vídeos y textos desde el centro, con ratón, tacto y teclado. Mayús limita el arrastre a múltiplos de 15° o aumenta el paso del teclado a 15°; las claves de rotación existentes se editan en el cabezal. La modificación se confirma al soltar, se puede deshacer y se cancela si cambia el proyecto, la selección, el tiempo o el bloqueo. El tirador de escala también admite clips de vídeo; ambos respetan claves y bloqueo.
 
 En Chromium se probaron el gesto, teclado, ajuste con Mayús, cancelación, bloqueo, historial, recarga, una clave animada, el color de píxeles de PNG y axe; también se ejecutó un gesto táctil emulado, que no sustituye dispositivos reales. En vídeo se comprobó además el cambio visual, la ocultación, la cancelación, las claves y los píxeles de una captura PNG de un fotograma. La compilación en subruta y la comprobación offline pasan con el nuevo control. Total local: 1.142 pruebas unitarias.
+
+
+### Cancelación de gestos al cambiar el cabezal
+
+Al cambiar el tiempo durante un arrastre de escala, ancho o rotación se descarta la previsualización en lugar de confirmar un valor calculado para otra posición. Se reprodujo el fallo previo de escala y se añadieron pruebas E2E para escala y ancho; esto no cubre todas las interrupciones del navegador ni dispositivos físicos.
