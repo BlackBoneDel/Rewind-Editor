@@ -44,3 +44,10 @@ REWIND_COMPLEX_SECONDS=60 npm run test:stress:complex
 ```
 
 Para otras versiones de Chromium puede indicarse `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`; para otros motores, `REWIND_BROWSER=firefox` o `webkit` tras instalarlos. Los resultados dependerán del sistema, el navegador, los códecs y los recursos disponibles.
+
+
+## Validación adicional de apariencia de texto
+
+El tamaño de fuente opcional debe ser numérico, finito y positivo, y el color opcional debe ser textual; se siguen admitiendo campos ausentes y valores de color textuales históricos. No se valida que todos los colores textuales sean compatibles con cada motor. Esta restricción puede rechazar proyectos o copias antiguas que antes se abrían con tipos o tamaños inválidos. Los JSON rechazados no reemplazan el proyecto abierto; si el proyecto almacenado es inválido se protege y se ofrece descargarlo sin validar, sin medios. Conserva las copias originales.
+
+Las pruebas unitarias cubren nulos, valores no numéricos y no finitos, tamaños no positivos y omisiones antiguas. Dos pruebas E2E en Chromium comprueban rechazo sin sobrescritura y protección del proyecto guardado. No cubren todos los campos opcionales ni todos los datos históricos.

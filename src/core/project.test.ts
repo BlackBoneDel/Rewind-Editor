@@ -177,3 +177,10 @@ describe('proyectos con matrices de keyframes dañadas',()=>{
   it('rechaza una matriz con un solo hueco',()=>{const p=demoProject();p.clips[0].keyframes={opacity:new Array(1)};expect(projectValid(p)).toBe(false);});
   it('sigue admitiendo una matriz vacía',()=>{const p=demoProject();p.clips[0].keyframes={opacity:[]};expect(projectValid(p)).toBe(true);});
 });
+
+
+describe('apariencia opcional en proyectos',()=>{
+  it.each([null,0,-1,NaN,Infinity,'54',{}])('rechaza tamaño de fuente inválido %s',value=>{const p=demoProject();(p.clips[1] as unknown as {fontSize:unknown}).fontSize=value;expect(projectValid(p)).toBe(false);});
+  it.each([null,42,{},false])('rechaza color de texto no textual %s',value=>{const p=demoProject();(p.clips[1] as unknown as {color:unknown}).color=value;expect(projectValid(p)).toBe(false);});
+  it('admite omisiones antiguas, tamaños positivos y colores textuales históricos',()=>{const p=demoProject();delete p.clips[1].fontSize;delete p.clips[1].color;expect(projectValid(p)).toBe(true);p.clips[1].fontSize=.5;p.clips[1].color='white';expect(projectValid(p)).toBe(true);});
+});
