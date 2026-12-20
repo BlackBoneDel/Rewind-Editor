@@ -42,3 +42,22 @@ REWIND_MEDIAPIPE_DIR=/tmp/rewind-mediapipe/package REWIND_MEDIAPIPE_IMAGE=/tmp/r
 ```
 
 El script solo sirve el PNG local indicado al navegador efímero; no lo modifica ni lo incorpora al proyecto. La huella SHA-256 de la imagen examinada fue `88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5`.
+
+### Experimento de worker con Tasks Vision
+
+El intento de ejecutar directamente la biblioteca antigua en un worker de Chromium 133 falló al intentar cargar el `.tflite` mediante `importScripts`; no se ha investigado ni corregido esa ruta. En cambio, un experimento separado con `@mediapipe/tasks-vision` **1.1.1**, CPU/WASM y `OffscreenCanvas` sí devolvió una máscara de 512 × 512 en un worker para la misma fotografía; los dos valores de confianza muestreados fueron aproximadamente 1 en el rostro y 0 en el fondo. Se sirvieron el runtime y el modelo desde localhost y no se observaron peticiones externas. Esto es una prueba puntual, no una integración, comparación completa con el modelo original ni garantía de compatibilidad con Firefox, Safari, dispositivos físicos o imágenes reales variadas. El WASM cargado en esa prueba ocupa aproximadamente 13,5 MB sin comprimir.
+
+Tasks Vision rechazó el modelo antiguo sin metadatos de normalización. Para investigar, se creó una **copia modificada** con metadatos RGB, media 0 y desviación 255, de acuerdo con el rango `[0,1]` indicado en la ficha; no se cambiaron deliberadamente sus pesos. El script comprueba que los 116 buffers originales son idénticos y que coinciden los recuentos de subgrafos y operadores; eso **no** demuestra equivalencia funcional completa. La huella de esa copia experimental fue `3157389c0aa7c78852673ad791baa1cd4016a780561f5a5f04ff27579f724ed5`. Sigue siendo necesario comprobar procedencia y avisos de todos los archivos, evaluar la modificación y comparar máscaras más ampliamente antes de distribuir nada.
+
+Para reproducir, además de preparar el paquete antiguo y la imagen de la sección anterior:
+
+```sh
+npm pack @mediapipe/tasks-vision@1.1.1 --pack-destination /tmp
+mkdir -p /tmp/rewind-tasks-1-1
+tar -xzf /tmp/mediapipe-tasks-vision-1.1.1.tgz -C /tmp/rewind-tasks-1-1
+python3 -m pip install --target /tmp/rewind-tflite-support tflite-support==0.4.4
+PYTHONPATH=/tmp/rewind-tflite-support python3 tests/research/annotate-selfie-model.py /tmp/rewind-mediapipe/package/selfie_segmentation.tflite /tmp/rewind-mediapipe/annotated.tflite
+REWIND_TASKS_DIR=/tmp/rewind-tasks-1-1/package REWIND_TASKS_MODEL=/tmp/rewind-mediapipe/annotated.tflite REWIND_TASKS_IMAGE=/tmp/rewind-mediapipe/astronaut.png node tests/research/tasks-vision-probe.mjs
+```
+
+En este Linux faltaba `libusb-1.0.so.0`, requerido indirectamente por el módulo de metadatos; se usó temporalmente la biblioteca x86-64 incluida en el paquete `libusb==1.0.26`. Los pasos anteriores requieren que la biblioteca esté disponible para Python. Los scripts son experimentales, no descargan modelos por su cuenta y no forman parte del editor ni de su preparación offline.
