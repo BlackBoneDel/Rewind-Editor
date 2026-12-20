@@ -6,17 +6,18 @@ test('proyecto nuevo: video, audio y texto en línea de tiempo, visor y reapertu
  await page.goto('/');await page.getByRole('button',{name:'Crear proyecto'}).click();await expect(page.locator('.saved')).toContainText('Guardado');
  await page.getByRole('button',{name:'Mover biblioteca al otro lado'}).click();await page.getByRole('button',{name:'Mover línea de tiempo arriba'}).click();await page.getByRole('separator',{name:'Ajustar ancho de biblioteca'}).focus();await page.keyboard.press('ArrowLeft');
  const media=page.locator('input[accept^="video/*,audio/*,image/*"][multiple]');
- await media.setInputFiles([resolve('tests/fixtures/sync-flash.webm'),resolve('tests/fixtures/tono.wav')]);
+ await media.setInputFiles([resolve('tests/fixtures/sync-flash.webm'),resolve('tests/fixtures/pausas.wav')]);
  await expect(page.getByRole('button',{name:'Añadir sync-flash.webm',exact:true})).toBeVisible({timeout:30000});
- await page.getByRole('button',{name:'Audio',exact:true}).first().click();await expect(page.getByRole('button',{name:'Añadir tono.wav',exact:true})).toBeVisible({timeout:30000});
+ await page.getByRole('button',{name:'Audio',exact:true}).first().click();await expect(page.getByRole('button',{name:'Añadir pausas.wav',exact:true})).toBeVisible({timeout:30000});
  await page.getByRole('button',{name:'Medios',exact:true}).first().click();await page.getByRole('button',{name:'Añadir sync-flash.webm',exact:true}).click();
- await page.getByRole('button',{name:'Audio',exact:true}).first().click();await page.getByRole('button',{name:'Añadir tono.wav',exact:true}).click();
+ await page.getByRole('button',{name:'Audio',exact:true}).first().click();await page.getByRole('button',{name:'Añadir pausas.wav',exact:true}).click();
  await page.getByRole('button',{name:'Texto',exact:true}).first().click();await page.getByRole('button',{name:'Añadir texto',exact:false}).click();await page.getByLabel('Contenido del texto').fill('Mi historia');
- async function verify(){await expect(page.locator('.timeline-clip.video')).toContainText('sync-flash.webm');await expect(page.locator('.timeline-clip.audio')).toContainText('tono.wav');await expect(page.locator('.timeline-clip.text')).toBeVisible();await expect(page.locator('.preview-screen video')).toBeVisible();await expect(page.locator('.preview-screen audio')).toHaveCount(1);await expect(page.locator('.preview-text')).toContainText('Mi historia');await expect.poll(()=>page.locator('.preview-screen video').evaluate((el:HTMLVideoElement)=>el.readyState),{timeout:15000}).toBeGreaterThanOrEqual(2);await expect.poll(()=>page.locator('.preview-screen audio').evaluate((el:HTMLAudioElement)=>el.readyState),{timeout:15000}).toBeGreaterThanOrEqual(2);}
+ async function verify(){await expect(page.locator('.timeline-clip.video')).toContainText('sync-flash.webm');await expect(page.locator('.timeline-clip.audio')).toContainText('pausas.wav');await expect(page.locator('.timeline-clip.text')).toBeVisible();await expect(page.locator('.preview-screen video')).toBeVisible();await expect(page.locator('.preview-screen audio')).toHaveCount(1);await expect(page.locator('.preview-text')).toContainText('Mi historia');await expect.poll(()=>page.locator('.preview-screen video').evaluate((el:HTMLVideoElement)=>el.readyState),{timeout:15000}).toBeGreaterThanOrEqual(2);await expect.poll(()=>page.locator('.preview-screen audio').evaluate((el:HTMLAudioElement)=>el.readyState),{timeout:15000}).toBeGreaterThanOrEqual(2);}
  await verify();
- // El audio solo dura un segundo: guardar los tiempos observados antes de que
- // su elemento deje de estar activo evita esperar después del fin del clip.
- await page.evaluate(()=>{const state={video:0,audio:0};(window as unknown as {playbackSeen:typeof state}).playbackSeen=state;for(const kind of ['video','audio'] as const){const media=document.querySelector<HTMLMediaElement>(`.preview-screen ${kind}`);if(!media)throw new Error(`Falta ${kind}`);media.addEventListener('timeupdate',()=>{state[kind]=Math.max(state[kind],media.currentTime);});}});
+ // Registrar los avances durante la reproducción evita esperar una vez que
+ // el clip ha terminado y su elemento deja de estar activo.
+ // La captura en el documento también observa elementos que se vuelvan a montar.
+ await page.evaluate(()=>{const state={video:0,audio:0};(window as unknown as {playbackSeen:typeof state}).playbackSeen=state;document.addEventListener('timeupdate',event=>{const media=event.target;if(!(media instanceof HTMLMediaElement)||!media.closest('.preview-screen'))return;const kind=media instanceof HTMLVideoElement?'video':media instanceof HTMLAudioElement?'audio':null;if(kind)state[kind]=Math.max(state[kind],media.currentTime);},true);});
  await page.getByRole('button',{name:'Reproducir',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {playbackSeen:{video:number}}).playbackSeen.video),{timeout:10000}).toBeGreaterThan(.15);
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {playbackSeen:{audio:number}}).playbackSeen.audio),{timeout:10000}).toBeGreaterThan(.1);
