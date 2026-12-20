@@ -7,6 +7,8 @@ import hashlib
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from tensorflow_lite_support.metadata import schema_py_generated as schema
 from tflite_support.metadata_writers import image_segmenter
 
@@ -27,6 +29,23 @@ old = schema.Model.GetRootAsModel(bytearray(original), 0)
 new = schema.Model.GetRootAsModel(bytearray(annotated), 0)
 if (old.Version(), old.SubgraphsLength(), old.OperatorCodesLength()) != (new.Version(), new.SubgraphsLength(), new.OperatorCodesLength()):
     raise RuntimeError('El modelo generado cambió los recuentos estructurales.')
+# Compara el grafo desempaquetado, incluidas opciones, tensores y códigos de
+# operación; omite únicamente los buffers (se comparan abajo) y el metadato nuevo.
+def normalized(value):
+    if isinstance(value, np.ndarray):
+        return (value.dtype.str, value.shape, value.tobytes())
+    if isinstance(value, (list, tuple)):
+        return tuple(normalized(item) for item in value)
+    if hasattr(value, '__dict__'):
+        return (type(value).__name__, tuple((key, normalized(item)) for key, item in vars(value).items()))
+    return value
+
+old_tree, new_tree = schema.ModelT.InitFromObj(old), schema.ModelT.InitFromObj(new)
+if old_tree.metadata or not new_tree.metadata or len(new_tree.metadata) != 1 or new_tree.metadata[0].name != b'TFLITE_METADATA' or new_tree.metadata[0].buffer != old.BuffersLength():
+    raise RuntimeError('Los metadatos generados no coinciden con lo esperado.')
+for field in ('version', 'operatorCodes', 'subgraphs', 'description', 'metadataBuffer', 'signatureDefs'):
+    if normalized(getattr(old_tree, field)) != normalized(getattr(new_tree, field)):
+        raise RuntimeError(f'El campo {field} del modelo cambió.')
 if new.BuffersLength() < old.BuffersLength():
     raise RuntimeError('El modelo generado perdió buffers.')
 for i in range(old.BuffersLength()):
@@ -35,4 +54,4 @@ for i in range(old.BuffersLength()):
         raise RuntimeError(f'El buffer {i} cambió.')
 destination.write_bytes(annotated)
 print(f'SHA-256 salida: {hashlib.sha256(annotated).hexdigest()}')
-print(f'Buffers originales comparados: {old.BuffersLength()}')
+print(f'Grafo y {old.BuffersLength()} buffers originales comparados.')
