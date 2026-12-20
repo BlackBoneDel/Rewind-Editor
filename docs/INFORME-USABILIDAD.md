@@ -88,4 +88,4 @@ En Chromium se probaron el gesto, teclado, ajuste con Mayús, cancelación, bloq
 
 ### Cancelación de gestos al cambiar el cabezal
 
-Al cambiar el tiempo durante un arrastre de escala, ancho o rotación se descarta la previsualización en lugar de confirmar un valor calculado para otra posición. Se reprodujo el fallo previo de escala y se añadieron pruebas E2E para escala y ancho; esto no cubre todas las interrupciones del navegador ni dispositivos físicos.
+Al cambiar el tiempo durante un arrastre de posición de imagen o texto, escala, ancho o rotación se descarta la previsualización en lugar de confirmar un valor calculado para otra posición. Se reprodujo el fallo previo de escala y se añadieron pruebas E2E para escala, ancho, rotación y posición; la posición también descarta el gesto si se pierde la captura del puntero; esto no cubre todas las interrupciones del navegador ni dispositivos físicos.
