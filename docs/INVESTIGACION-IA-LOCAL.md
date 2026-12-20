@@ -30,3 +30,15 @@ REWIND_MEDIAPIPE_DIR=/tmp/rewind-mediapipe/package node tests/research/mediapipe
 ```
 
 Opcionalmente `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selecciona otro Chromium. La herramienta inicia un servidor efímero solo en localhost, expone una lista cerrada de archivos del paquete y bloquea cualquier solicitud externa; no carga medios del usuario. En la copia examinada, SHA-256 de `selfie_segmentation.tflite`: `8d13b7fae74af625c641226813616a2117bd6bca19eb3b75574621fc08557f27`. Esta huella identifica el archivo examinado; por sí sola no acredita procedencia o licencia.
+
+También se probó una fotografía de 512 × 512: `astronaut.png` del paquete `scikit-image` 0.25.2. La documentación incluida en ese paquete identifica a la astronauta Eileen Collins, cita una imagen de NASA y la describe como de dominio público sin restricciones conocidas; no se añade la fotografía al repositorio. En esta única imagen la máscara tenía alpha 255 en un punto del rostro (46 %, 22 %) y alpha 0 en un punto del fondo (65 %, 15 %). Son solo dos muestras, **no** una evaluación de contornos, calidad, sesgo ni robustez; se necesitan más imágenes y verificar derechos de uso y distribución antes de utilizar datos en pruebas compartidas. No se subió la imagen a terceros durante la inferencia.
+
+Para repetir también ese caso, además de preparar el paquete anterior:
+
+```sh
+python3 -m pip download --no-deps --dest /tmp scikit-image==0.25.2
+unzip -p /tmp/scikit_image-0.25.2-*.whl skimage/data/astronaut.png > /tmp/rewind-mediapipe/astronaut.png
+REWIND_MEDIAPIPE_DIR=/tmp/rewind-mediapipe/package REWIND_MEDIAPIPE_IMAGE=/tmp/rewind-mediapipe/astronaut.png node tests/research/mediapipe-probe.mjs
+```
+
+El script solo sirve el PNG local indicado al navegador efímero; no lo modifica ni lo incorpora al proyecto. La huella SHA-256 de la imagen examinada fue `88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5`.
