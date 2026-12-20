@@ -63,7 +63,7 @@ En Linux x86-64, Chromium 133/SwiftShader exportó 30 s a 30 fps con diez copias
 REWIND_SYNC_SECONDS=30 REWIND_FFMPEG=/ruta/a/ffmpeg npm run test:stress:sync
 ```
 
-La versión posterior del script también admite `REWIND_SYNC_SOURCE` para medir **un solo archivo continuo** cuyos pulsos sigan el mismo patrón (1–1,2 s de cada bloque de 3 s). En una primera prueba de 6 s/320×180, la salida duró 6,013 s, tuvo 180 paquetes y 180 fotogramas decodificados y los dos pares de eventos midieron una diferencia de 38 ms. El proceso se ejecutó con prioridad reducida junto a una regresión y tardó 207 s; una primera prueba concurrente a 720p no acabó dentro de 300 s, por lo que no se considera aprobada ni se atribuye su causa con certeza. Se generó una fuente continua de 90 s para una medición posterior; todavía no está verificada mediante exportación. Estos resultados cortos tampoco demuestran estabilidad ni deriva en una fuente larga.
+La versión posterior del script también admite `REWIND_SYNC_SOURCE` para medir **un solo archivo continuo** cuyos pulsos sigan el mismo patrón (1–1,2 s de cada bloque de 3 s). En una primera prueba de 6 s/320×180, la salida duró 6,013 s, tuvo 180 paquetes y 180 fotogramas decodificados y los dos pares de eventos midieron una diferencia de 38 ms. El proceso se ejecutó con prioridad reducida junto a una regresión y tardó 207 s; una primera prueba concurrente a 720p no acabó dentro de 300 s, por lo que no se considera aprobada ni se atribuye su causa con certeza. Los resultados cortos por sí solos no demuestran estabilidad ni deriva en una fuente larga.
 
 Ejemplo de generación sintética y prueba de 6 s con FFmpeg (requiere `libvpx` y `libopus`):
 
@@ -71,3 +71,15 @@ Ejemplo de generación sintética y prueba de 6 s con FFmpeg (requiere `libvpx` 
 ffmpeg -y -f lavfi -i "color=c=black:s=320x180:r=30:d=6,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='gte(mod(t,3),1)*lt(mod(t,3),1.2)'" -f lavfi -i "aevalsrc='if(gte(mod(t,3),1)*lt(mod(t,3),1.2),0.6*sin(2*PI*1000*t),0)':s=48000:d=6" -c:v libvpx -deadline realtime -cpu-used 8 -g 30 -b:v 200k -c:a libopus -b:a 96k -shortest /tmp/rewind-sync-continuous-6.webm
 REWIND_SYNC_SOURCE=/tmp/rewind-sync-continuous-6.webm REWIND_SYNC_SECONDS=6 REWIND_SYNC_SMALL=1 REWIND_SYNC_REPORT=1 npm run test:stress:sync
 ```
+
+## Regresión y CI posteriores
+
+La ejecución de CI [`50668557925`](https://github.com/BlackBoneDel/Rewind-Editor/actions/runs/50668557925), commit `0ed0c85`, terminó correctamente en Chromium, Firefox y WebKit sobre Linux, además de unitarias y compilación en Linux, Windows y macOS. Esos resultados no equivalen a pruebas en teléfonos físicos ni a una certificación general de sincronía o recuperación.
+
+Una regresión Chromium local de 382 casos terminó con **369 aprobados, 8 omitidos y 5 fallidos**. Cuatro pruebas offline se ejecutaron erróneamente con `dist` compilado para `/Rewind-Editor/` aunque sus servidores esperaban `/`; la quinta alcanzó el tiempo de espera de reproducción de audio. Tras recompilar `dist` para `/`, se ejecutaron secuencialmente los tres archivos implicados: **10/10 pasaron**, incluidos los cinco casos fallidos. Esta repetición no convierte la ejecución original en una regresión completa aprobada ni demuestra por sí sola la causa de la espera de reproducción.
+
+### Fuente continua de 90 s
+
+Una fuente VP8/Opus sintética continua de 90 s generada con el mismo patrón se exportó como un único clip a 1280×720 y 30 fps. La salida duró 90,013 s, tuvo 2.700 paquetes y 2.700 fotogramas decodificados independientemente. En los 30 puntos medidos (de 1 a 88 s) el comienzo de cada destello se detectó 33,3 ms después del segundo previsto y el tono 5 ms antes: unos 38 ms de diferencia según este método, sin aumento observable entre esos puntos. La exportación y el análisis tardaron 459 s en Linux/Chromium 133 con SwiftShader. Es una sola muestra sintética, no una garantía para otros archivos, máquinas o códecs.
+
+**La diferencia fija no es cero y requiere interpretación cuidadosa.** En una ejecución separada de 6 s, FFmpeg `showinfo` indicó para la fuente un primer PTS de vídeo de 0,014 s y el primer fotograma luminoso en 1,014 s; para la salida indicó 0,007 s y 1,040 s respectivamente. El detector por índices presupone 30 fps constantes y el audio PCM extraído no conserva por sí mismo los timestamps del contenedor; no se ha demostrado la causa exacta de la diferencia ni medido sincronía absoluta profesional. No extrapolar este resultado a todas las grabaciones. `REWIND_SYNC_OUTPUT` permite conservar expresamente una exportación temporal para investigaciones posteriores; por defecto el script no guarda archivos.
