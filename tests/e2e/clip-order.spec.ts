@@ -9,7 +9,7 @@ async function setup(page:Page){
  await page.locator('input[accept^=".json"]').setInputFiles({name:'orden.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});await expect(page.getByRole('status').getByText('Proyecto abierto',{exact:false})).toBeVisible();
  await page.locator('.timeline-clip.image').filter({hasText:'Oscuro'}).click();
 }
-async function top(page:Page){return page.locator('.preview-screen').evaluate(screen=>{const r=screen.getBoundingClientRect(),node=document.elementFromPoint(r.left+r.width*.5,r.top+r.height*.5);return node?.tagName;});}
+async function top(page:Page){return page.locator('.preview-screen').evaluate(screen=>{const r=screen.getBoundingClientRect(),node=document.elementsFromPoint(r.left+r.width*.5,r.top+r.height*.5).find(node=>node.matches('.preview-media,.preview-text'));return node?.tagName;});}
 test('ordena un solo clip, permite deshacer y conserva el orden al reabrir',async({page})=>{
  await setup(page);expect(await top(page)).toBe('BUTTON');await page.getByRole('button',{name:'Colocar clip en primer plano',exact:true}).click();expect(await top(page)).toBe('IMG');
  await expect(page.getByRole('button',{name:'Al frente',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Deshacer',exact:true}).click();expect(await top(page)).toBe('BUTTON');await page.getByRole('button',{name:'Rehacer',exact:true}).click();expect(await top(page)).toBe('IMG');

@@ -71,6 +71,7 @@ jobs:
           - { file: tests/e2e/invalid-audio.spec.ts, label: audio-invalido }
           - { file: tests/e2e/background-removal.spec.ts, label: fondo }
           - { file: tests/e2e/preview-rotation-handle.spec.ts, label: giro }
+          - { file: tests/e2e/preview-video-handles.spec.ts, label: visor-video }
     name: WebKit diagnóstico (${{ matrix.label }})
     runs-on: ubuntu-24.04
     steps:
