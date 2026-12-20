@@ -12,7 +12,7 @@ test('cancelar una exportación no bloquea el editor',async({page})=>{
   });
   test.skip(!supports,'El navegador no ofrece VP8/VP9 para esta resolución.');
   await page.getByRole('button',{name:'Exportar',exact:true}).click();await page.getByRole('button',{name:'Exportar WebM'}).click();
-  await page.getByRole('button',{name:'Cancelar exportación'}).click();await expect(page.getByRole('status')).toContainText('Exportación cancelada');
+  await page.getByRole('button',{name:'Cancelar exportación'}).click();await expect(page.getByRole('dialog',{name:'Exportar video'}).getByRole('status')).toContainText('Exportación cancelada');
   await expect(page.getByRole('button',{name:'Exportar WebM'})).toBeEnabled();await page.getByRole('button',{name:'Cancelar',exact:true}).click();
   await page.locator('.timeline-clip.image').click();await expect(page.locator('.timeline-clip.image')).toHaveClass(/is-selected/);
 });
@@ -28,8 +28,8 @@ for(const action of ['cancelar','esperar'] as const){
   test.skip(!(await page.evaluate(()=>typeof VideoEncoder!=='undefined')),'No existe VideoEncoder.');
   await page.getByRole('button',{name:'Exportar',exact:true}).click();await page.getByRole('button',{name:'Exportar WebM'}).click();
   await page.waitForFunction(()=>(window as unknown as {codecQueryStarted:boolean}).codecQueryStarted===true,undefined,{timeout:10_000});
-  if(action==='cancelar'){await page.getByRole('button',{name:'Cancelar exportación'}).click();await expect(page.getByRole('status')).toContainText('Exportación cancelada');}
-  else await expect(page.getByRole('status')).toContainText('consulta de VP9 tardó demasiado',{timeout:20_000});
+  if(action==='cancelar'){await page.getByRole('button',{name:'Cancelar exportación'}).click();await expect(page.getByRole('dialog',{name:'Exportar video'}).getByRole('status')).toContainText('Exportación cancelada');}
+  else await expect(page.getByRole('dialog',{name:'Exportar video'}).getByRole('status')).toContainText('consulta de VP9 tardó demasiado',{timeout:20_000});
   await expect(page.getByRole('button',{name:'Exportar WebM'})).toBeEnabled();await page.getByRole('button',{name:'Cancelar',exact:true}).click();
   await page.getByRole('textbox',{name:'Nombre del proyecto'}).fill(`Editor tras ${action}`);await expect(page.locator('.saved')).toContainText('Guardado');
  });
@@ -54,8 +54,8 @@ for(const action of ['cancelar','esperar'] as const){
   await page.getByRole('button',{name:'Añadir tono.wav',exact:true}).click();await expect(page.locator('.timeline-clip.audio')).toHaveCount(1);
   await page.getByRole('button',{name:'Exportar',exact:true}).click();await page.getByRole('button',{name:'Exportar WebM'}).click();
   await page.waitForFunction(()=>(window as unknown as {opusQueryStarted:boolean}).opusQueryStarted===true,undefined,{timeout:20_000});
-  if(action==='cancelar'){await page.getByRole('button',{name:'Cancelar exportación'}).click();await expect(page.getByRole('status')).toContainText('Exportación cancelada');}
-  else await expect(page.getByRole('status')).toContainText('consulta de Opus tardó demasiado',{timeout:20_000});
+  if(action==='cancelar'){await page.getByRole('button',{name:'Cancelar exportación'}).click();await expect(page.getByRole('dialog',{name:'Exportar video'}).getByRole('status')).toContainText('Exportación cancelada');}
+  else await expect(page.getByRole('dialog',{name:'Exportar video'}).getByRole('status')).toContainText('consulta de Opus tardó demasiado',{timeout:20_000});
   await expect(page.getByRole('button',{name:'Exportar WebM'})).toBeEnabled();await page.getByRole('button',{name:'Cancelar',exact:true}).click();
   await expect(page.locator('.timeline-clip.audio')).toHaveCount(1);await expect(page.locator('.saved')).toContainText('Guardado');
  });
