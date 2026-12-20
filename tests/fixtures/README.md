@@ -48,3 +48,7 @@ for spec in 'flac flac flac' 'aac aac adts' 'ogg libvorbis ogg' 'opus libopus op
 done
 cp tests/fixtures/audio-660.weba tests/fixtures/audio-660.webm
 ```
+
+### Fotografía para segmentación experimental
+
+`astronaut.png` se extrajo sin modificaciones del wheel oficial `scikit-image==0.25.2`, archivo `skimage/data/astronaut.png`. Su documentación identifica a la astronauta Eileen Collins y la describe como una fotografía de NASA en dominio público sin restricciones conocidas. No se utiliza para identificar a nadie; es una muestra puntual para comprobar el flujo de segmentación. SHA-256: `88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5`.

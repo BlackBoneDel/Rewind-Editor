@@ -90,6 +90,24 @@ jobs:
       - run: bash scripts/ci-with-annotations.sh npx playwright test ${{ matrix.file }} --workers=1
         env:
           REWIND_BROWSER: webkit
+  person-segmentation-focused:
+    name: Segmentación de persona (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps ${{ matrix.browser }}
+      - run: bash scripts/ci-with-annotations.sh npx playwright test tests/e2e/person-segmentation.spec.ts --workers=1
+        env:
+          REWIND_BROWSER: ${{ matrix.browser }}
   firefox-offline:
     name: Firefox diagnóstico (offline)
     runs-on: ubuntu-24.04

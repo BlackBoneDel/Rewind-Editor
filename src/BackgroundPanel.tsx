@@ -2,17 +2,10 @@ import {useEffect,useRef,useState} from 'react';
 import {MAX_BACKGROUND_PIXELS} from './core/remove-background';
 import {backgroundImageSize} from './lib/background-image-size';
 import {withDeadline} from './lib/deadline';
+import {decodeImage} from './lib/decode-image';
 import type {Asset,Clip,Project} from './core/project';
 
 type Preview={base:Project;blob:Blob;url:string;removed:number;width:number;height:number};
-/** Si la decodificación termina después de cancelar, aún se libera el bitmap. */
-function decodeImage(blob:Blob,signal:AbortSignal):Promise<ImageBitmap> {
- return new Promise((resolve,reject)=>{if(signal.aborted){reject(new DOMException('Cancelado','AbortError'));return;}let settled=false;
-  const finish=(fn:()=>void)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener('abort',abort);fn();};
-  const abort=()=>finish(()=>reject(new DOMException('Cancelado','AbortError'))),timer=setTimeout(()=>finish(()=>reject(new Error('La imagen tardó demasiado en decodificarse.'))),15000);signal.addEventListener('abort',abort,{once:true});
-  Promise.resolve().then(()=>{if(settled)throw new DOMException('Cancelado','AbortError');return createImageBitmap(blob);}).then(bitmap=>{if(settled)bitmap.close();else finish(()=>resolve(bitmap));},error=>finish(()=>reject(error)));
- });
-}
 function processPixels(data:ImageData,x:number,y:number,tolerance:number,signal:AbortSignal):Promise<{buffer:ArrayBuffer;removed:number}> {
  return new Promise((resolve,reject)=>{
   if(signal.aborted){reject(new DOMException('Cancelado','AbortError'));return;}
