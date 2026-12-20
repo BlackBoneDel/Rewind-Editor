@@ -62,3 +62,12 @@ En Linux x86-64, Chromium 133/SwiftShader exportó 30 s a 30 fps con diez copias
 ```sh
 REWIND_SYNC_SECONDS=30 REWIND_FFMPEG=/ruta/a/ffmpeg npm run test:stress:sync
 ```
+
+La versión posterior del script también admite `REWIND_SYNC_SOURCE` para medir **un solo archivo continuo** cuyos pulsos sigan el mismo patrón (1–1,2 s de cada bloque de 3 s). En una primera prueba de 6 s/320×180, la salida duró 6,013 s, tuvo 180 paquetes y 180 fotogramas decodificados y los dos pares de eventos midieron una diferencia de 38 ms. El proceso se ejecutó con prioridad reducida junto a una regresión y tardó 207 s; una primera prueba concurrente a 720p no acabó dentro de 300 s, por lo que no se considera aprobada ni se atribuye su causa con certeza. Se generó una fuente continua de 90 s para una medición posterior; todavía no está verificada mediante exportación. Estos resultados cortos tampoco demuestran estabilidad ni deriva en una fuente larga.
+
+Ejemplo de generación sintética y prueba de 6 s con FFmpeg (requiere `libvpx` y `libopus`):
+
+```sh
+ffmpeg -y -f lavfi -i "color=c=black:s=320x180:r=30:d=6,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='gte(mod(t,3),1)*lt(mod(t,3),1.2)'" -f lavfi -i "aevalsrc='if(gte(mod(t,3),1)*lt(mod(t,3),1.2),0.6*sin(2*PI*1000*t),0)':s=48000:d=6" -c:v libvpx -deadline realtime -cpu-used 8 -g 30 -b:v 200k -c:a libopus -b:a 96k -shortest /tmp/rewind-sync-continuous-6.webm
+REWIND_SYNC_SOURCE=/tmp/rewind-sync-continuous-6.webm REWIND_SYNC_SECONDS=6 REWIND_SYNC_SMALL=1 REWIND_SYNC_REPORT=1 npm run test:stress:sync
+```
