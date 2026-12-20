@@ -1,0 +1,40 @@
+// Prueba experimental aislada: no forma parte del editor ni demuestra calidad de la máscara.
+// REWIND_MEDIAPIPE_DIR debe apuntar al paquete npm desempaquetado.
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {chromium} from 'playwright';
+
+const root=process.env.REWIND_MEDIAPIPE_DIR;
+if(!root)throw new Error('Indica REWIND_MEDIAPIPE_DIR con el paquete desempaquetado.');
+const html='<!doctype html><script src="/selfie_segmentation.js"></script><canvas width="256" height="256"></canvas>';
+const requests=[];
+const files=new Set(['selfie_segmentation.js','selfie_segmentation.tflite','selfie_segmentation_landscape.tflite','selfie_segmentation.binarypb','selfie_segmentation_solution_simd_wasm_bin.js','selfie_segmentation_solution_simd_wasm_bin.wasm','selfie_segmentation_solution_wasm_bin.js','selfie_segmentation_solution_wasm_bin.wasm']);
+const server=createServer(async(req,res)=>{
+ requests.push(req.url);
+ if(req.url==='/'){res.writeHead(200,{'content-type':'text/html'}).end(html);return;}
+ const name=req.url?.slice(1);
+ if(!name||!files.has(name)){res.writeHead(404).end();return;}
+ try{const data=await readFile(join(root,name));res.writeHead(200,{'content-type':name.endsWith('.js')?'text/javascript':name.endsWith('.wasm')?'application/wasm':'application/octet-stream'}).end(data);}
+ catch{res.writeHead(404).end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin=`http://127.0.0.1:${server.address().port}`,external=[];
+let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const page=await browser.newPage();
+ await page.route('**/*',route=>{if(route.request().url().startsWith(origin+'/'))return route.continue();external.push(route.request().url());return route.abort();});
+ await page.goto(origin+'/');
+ const result=await Promise.race([
+  page.evaluate(async()=>{
+   const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');ctx.fillStyle='blue';ctx.fillRect(0,0,256,256);ctx.fillStyle='pink';ctx.fillRect(80,40,96,175);
+   const model=new SelfieSegmentation({locateFile:path=>'/'+path});model.setOptions({modelSelection:0});let mask;
+   model.onResults(result=>{mask={width:result.segmentationMask.width,height:result.segmentationMask.height};});
+   try{await model.initialize();await model.send({image:canvas});return mask??null;}finally{await model.close();}
+  }),
+  new Promise((_,reject)=>setTimeout(()=>reject(new Error('La prueba excedió 30 segundos.')),30000).unref()),
+ ]);
+ if(external.length||result?.width!==256||result?.height!==256)throw new Error(`Resultado inesperado: ${JSON.stringify({result,external})}`);
+ console.log(JSON.stringify({result,requests,external},null,2));
+}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
