@@ -51,3 +51,14 @@ Para otras versiones de Chromium puede indicarse `PLAYWRIGHT_CHROMIUM_EXECUTABLE
 El tamaño de fuente opcional debe ser numérico, finito y positivo, y el color opcional debe ser textual; se siguen admitiendo campos ausentes y valores de color textuales históricos. No se valida que todos los colores textuales sean compatibles con cada motor. Esta restricción puede rechazar proyectos o copias antiguas que antes se abrían con tipos o tamaños inválidos. Los JSON rechazados no reemplazan el proyecto abierto; si el proyecto almacenado es inválido se protege y se ofrece descargarlo sin validar, sin medios. Conserva las copias originales.
 
 Las pruebas unitarias cubren nulos, valores no numéricos y no finitos, tamaños no positivos y omisiones antiguas. Dos pruebas E2E en Chromium comprueban rechazo sin sobrescritura y protección del proyecto guardado. No cubren todos los campos opcionales ni todos los datos históricos.
+
+
+## Medición sintética adicional de sincronización
+
+En Linux x86-64, Chromium 133/SwiftShader exportó 30 s a 30 fps con diez copias consecutivas de `sync-flash.webm` (destello y tono de 1 kHz en cada copia). La salida duró 30,013 s y tuvo 900 paquetes de vídeo. Tras decodificar audio y vídeo independientemente con FFmpeg, los diez comienzos de tono y destello estuvieron dentro de 50 ms de sus instantes previstos y entre sí; en esta ejecución el tono se detectó 5 ms antes de cada segundo previsto y el primer fotograma luminoso 33,3 ms después: diferencia medida aproximada de 38 ms en cada repetición. Los umbrales fueron brillo medio >180/255 y RMS >0,15 en ventanas de 5 ms; la lectura del vídeo supone 30 fps constantes. Exportar y analizar tardó 156 s en este entorno. Una segunda ejecución con 30 copias durante 90 s produjo 90,013 s y 2.700 paquetes de vídeo; los 30 pares de eventos medidos cumplieron el mismo umbral y mostraron la misma diferencia aproximada de 38 ms. Exportar y analizar esa ejecución tardó 521 s.
+
+**Límites:** es la misma fuente sintética corta repetida, no una grabación continua de 30 o 90 s ni una muestra de códecs/dispositivos reales; no demuestra ausencia de deriva continua, sincronización profesional ni generalidad. El margen incluye una cuantización de un fotograma y la detección depende de umbrales. El script admite duraciones múltiplos de tres de 3 a 120 s y requiere FFmpeg instalado por separado; no distribuye FFmpeg. La versión final del script comprueba también el número de fotogramas decodificados; esa comprobación se verificó con la ejecución de 3 s, no se aplicó retroactivamente a las ejecuciones largas. Ejemplo, con el servidor de desarrollo activo:
+
+```sh
+REWIND_SYNC_SECONDS=30 REWIND_FFMPEG=/ruta/a/ffmpeg npm run test:stress:sync
+```

@@ -15,6 +15,7 @@
     "test:stress": "node tests/stress/long-export.mjs",
     "test:mutation:relink": "node scripts/mutation-relink.mjs",
     "test:stress:complex": "node tests/stress/complex-export.mjs",
+    "test:stress:sync": "node tests/stress/long-sync.mjs",
     "test:mutation:timeline": "node scripts/mutation-timeline-safety.mjs",
     "test:mutation:storage": "node scripts/mutation-storage.mjs",
     "test:mutation:export": "node scripts/mutation-export-e2e.mjs",

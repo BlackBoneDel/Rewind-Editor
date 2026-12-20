@@ -1,6 +1,6 @@
 # Medios sintéticos de prueba
 
-Los archivos de esta carpeta fueron generados para el repositorio; no contienen grabaciones personales.
+Los medios sintéticos enumerados a continuación fueron generados para el repositorio. La fotografía de prueba de segmentación, descrita al final, procede de una fuente externa.
 
 - `vfr-audio.webm`: muestra VP8/Opus corta de frecuencia de fotogramas variable y tono, usada junto con `tono.wav` (tono de 660 Hz).
 - `sync-flash.webm`: 3 segundos, VP8 320×180/30 fps y Opus 48 kHz; destello blanco y tono de 1 kHz entre los segundos 1,0 y 1,2 de la fuente. El contenedor presenta timestamps iniciales positivos/negativos por la codificación y el pre-skip. Se emplea para comprobar una tolerancia de 50 ms en casos concretos, no para certificar sincronía profesional.
