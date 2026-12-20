@@ -15,7 +15,7 @@ Resultados de la revisión anterior en Linux x86-64, con la suite de entonces. P
 
 - **23/23 pruebas Playwright** en Chromium 158.0.8127.0 y **23/23** en Chromium 133.0.6943.0, ambos sin interfaz gráfica en Linux, ejecución secuencial. Una ejecución anterior concurrente de Chromium 133 había fallado al crear una página; no se oculta ese timeout.
 - Incluyen copia autocontenida, corrupción, restauración, fallos de cuota, proyecto guardado inválido, dos pestañas con Web Locks, ausencia simulada de OPFS, Web Locks o WebCodecs, cancelación de exportación, y relocalización con deshacer/rehacer y recarga. Importación y vinculación asíncronas rechazan sus resultados cuando cambia el proyecto mientras están pendientes; se probó la concurrencia en navegador.
-- Ventanas de escritorio, tableta y móvil son viewports simulados, no dispositivos físicos. El entorno Linux/Chromium no demuestra compatibilidad Firefox, WebKit/Safari, Windows ni macOS. Un Firefox ESR 60 disponible no arrancó por falta de GTK y además es demasiado antiguo para servir como validación moderna. La matriz CI está configurada, **no ejecutada** en esta sesión.
+- Ventanas de escritorio, tableta y móvil son viewports simulados, no dispositivos físicos. El entorno Linux/Chromium no demuestra compatibilidad Firefox, WebKit/Safari, Windows ni macOS. Un Firefox ESR 60 disponible no arrancó por falta de GTK y además es demasiado antiguo para servir como validación moderna. En aquella ronda la matriz CI estaba configurada pero aún no se había ejecutado; los resultados posteriores figuran al final de este documento.
 
 ## Exportaciones y límites de interpretación
 
