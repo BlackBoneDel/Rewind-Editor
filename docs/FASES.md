@@ -16,7 +16,7 @@ Implementado y probado en el alcance documentado: copia autocontenida `.rewindpa
 
 ## Fase 3 — Capacidades avanzadas: primer incremento, en curso
 
-Implementados incrementos de edición, formatos y herramientas de interfaz (incluidos tiradores de escala y ancho en el visor), además de eliminación revisable de fondos uniformes en imágenes y detección revisable de silencios en clips de audio (umbral RMS, márgenes, selección, escucha y deshacer; límites y pruebas en [INFORME-USABILIDAD.md](INFORME-USABILIDAD.md)). Ya existen incrementos de transiciones, formas de onda por bloques para audios elegibles y procesamiento en workers para tareas concretas; quedan por ampliar y validar formatos, herramientas, proxies, rendimiento y procesamiento en workers. No está cerrada; resultados y límites en [AUDITORIA-MANUAL.md](AUDITORIA-MANUAL.md).
+Implementados incrementos de edición, formatos y herramientas de interfaz (incluidos tiradores de escala, rotación y ancho en el visor), además de eliminación revisable de fondos uniformes en imágenes y detección revisable de silencios en clips de audio (umbral RMS, márgenes, selección, escucha y deshacer; límites y pruebas en [INFORME-USABILIDAD.md](INFORME-USABILIDAD.md)). Ya existen incrementos de transiciones, formas de onda por bloques para audios elegibles y procesamiento en workers para tareas concretas; quedan por ampliar y validar formatos, herramientas, proxies, rendimiento y procesamiento en workers. No está cerrada; resultados y límites en [AUDITORIA-MANUAL.md](AUDITORIA-MANUAL.md).
 
 ## Fase 4 — IA local e interoperabilidad: futura
 

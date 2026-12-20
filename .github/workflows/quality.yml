@@ -70,6 +70,7 @@ jobs:
           - { file: tests/e2e/cancellation.spec.ts, label: cancelacion }
           - { file: tests/e2e/invalid-audio.spec.ts, label: audio-invalido }
           - { file: tests/e2e/background-removal.spec.ts, label: fondo }
+          - { file: tests/e2e/preview-rotation-handle.spec.ts, label: giro }
     name: WebKit diagnóstico (${{ matrix.label }})
     runs-on: ubuntu-24.04
     steps:
