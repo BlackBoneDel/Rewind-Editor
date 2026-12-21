@@ -24,7 +24,7 @@ export function eligibleForPreparation(asset:Pick<Asset,'kind'|'mime'|'duration'
 
 /** Análisis manual por bloques, solo visual; también admite WAV que no se pueda preparar. */
 export function eligibleForVisualWaveform(asset:Pick<Asset,'kind'|'mime'|'duration'|'size'>,blob:Blob):boolean {
- return asset.kind==='audio' && /^(?:audio\/(?:wav|wave|x-wav|vnd\.wave|mpeg|mp3|x-mp3|aac|aacp|flac|x-flac|ogg|opus|webm|mp4|x-m4a|m4a)|video\/(?:mp4|webm|ogg|quicktime))$/i.test(asset.mime) && Number.isFinite(asset.duration) && asset.duration>0 && asset.duration<=MAX_WAVEFORM_SECONDS && asset.size===blob.size && blob.size>0 && blob.size<=MAX_WAVEFORM_BYTES;
+ return (asset.kind==='audio' || (asset.kind==='video' && /^video\/(?:mp4|webm|ogg|quicktime)$/i.test(asset.mime))) && /^(?:audio\/(?:wav|wave|x-wav|vnd\.wave|mpeg|mp3|x-mp3|aac|aacp|flac|x-flac|ogg|opus|webm|mp4|x-m4a|m4a)|video\/(?:mp4|webm|ogg|quicktime))$/i.test(asset.mime) && Number.isFinite(asset.duration) && asset.duration>0 && asset.duration<=MAX_WAVEFORM_SECONDS && asset.size===blob.size && blob.size>0 && blob.size<=MAX_WAVEFORM_BYTES;
 }
 
 /** Caché LRU por identidad exacta de Blob; solo muestras temporales, nunca guardadas ni subidas. */

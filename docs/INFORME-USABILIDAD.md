@@ -89,3 +89,11 @@ En Chromium se probaron el gesto, teclado, ajuste con Mayús, cancelación, bloq
 ### Cancelación de gestos al cambiar el cabezal
 
 Al cambiar el tiempo durante un arrastre de posición de imagen o texto, escala, ancho o rotación se descarta la previsualización en lugar de confirmar un valor calculado para otra posición. Se reprodujo el fallo previo de escala y se añadieron pruebas E2E para escala, ancho, rotación y posición; la posición también descarta el gesto si se pierde la captura del puntero; esto no cubre todas las interrupciones del navegador ni dispositivos físicos.
+
+## Formas de onda de audio en vídeo
+
+Los videos elegibles pueden analizarse manualmente desde **Medios**. La primera pista de audio se decodifica por bloques y se muestran 512 picos en los clips de vídeo, respetando sus recortes. El límite sigue siendo 120 s y 64 MiB, mono/estéreo de 8–96 kHz; depende de los decodificadores, y se rechazan pistas discontinuas, con tiempo inicial fuera del rango admitido, incompletas o sin audio. La onda es temporal, se comparte entre clips del mismo archivo y con la caché limitada de audio, se puede cancelar o liberar y no altera el original, el proyecto ni la exportación. No representa volumen, efectos ni sonoridad y no garantiza precisión de muestra.
+
+En Chromium 133, tres pruebas comprobaron picos de un video WebM sintético con tono, recorte, igualdad byte a byte de dos exportaciones WAV, cancelación, recarga y fallo explícito de un video sin audio. Otras diez pruebas de accesibilidad pasaron en esa ejecución. No se han probado todos los contenedores, vídeos reales ni dispositivos físicos; Firefox/WebKit quedan pendientes de verificación efectiva de la función.
+
+La compilación de subruta también analizó y liberó por primera vez la onda de ese vídeo con la red desconectada. En total pasaron 20 pruebas Chromium enfocadas de formas de onda y 1.172 unitarias; la prueba adicional multinavegador exige onda o un error explícito, sin considerar el error como una decodificación exitosa.

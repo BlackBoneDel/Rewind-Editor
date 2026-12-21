@@ -16,3 +16,13 @@ describe('caché de forma de onda MP3',()=>{
 describe('elegibilidad de ondas por bloques',()=>{
  it('acepta formatos habituales y WAV con preparación opcional',async()=>{const {eligibleForVisualWaveform,MAX_WAVEFORM_BYTES,MAX_WAVEFORM_SECONDS}=await import('./prepared-audio');const b=mp3();for(const mime of ['audio/mpeg','audio/flac','audio/aac','audio/ogg','audio/opus','audio/mp4','audio/webm','video/mp4','video/webm'])expect(eligibleForVisualWaveform(asset(b,mime),b),mime).toBe(true);expect(eligibleForVisualWaveform(asset(b,'audio/wav'),b)).toBe(true);expect(eligibleForVisualWaveform({...asset(b,'audio/wav'),duration:11},b)).toBe(true);for(const invalid of [{...asset(b),duration:MAX_WAVEFORM_SECONDS+.1},{...asset(b),size:0},{...asset(b),kind:'video' as const},{...asset(b),mime:'image/png'},{...asset(b),duration:NaN}])expect(eligibleForVisualWaveform(invalid,b)).toBe(false);expect(eligibleForVisualWaveform({...asset(b),size:MAX_WAVEFORM_BYTES+1},{size:MAX_WAVEFORM_BYTES+1} as Blob)).toBe(false);});
 });
+
+
+it('admite análisis temporal de vídeos con contenedores compatibles, no de imágenes',async()=>{
+ const {eligibleForVisualWaveform}=await import('./prepared-audio');
+ const b=mp3(),base=asset(b);
+ for(const mime of ['video/webm','video/mp4','video/ogg','video/quicktime'])expect(eligibleForVisualWaveform({...base,kind:'video',mime},b)).toBe(true);
+ for(const a of [{...base,kind:'video' as const,mime:'audio/mpeg'},{...base,kind:'image' as const,mime:'video/webm'},{...base,kind:'video' as const,mime:'video/unsupported'},{...base,kind:'video' as const,mime:'video/mp4',duration:121}])expect(eligibleForVisualWaveform(a,b)).toBe(false);
+ const wave={duration:1,peaks:new Uint8Array(WAVEFORM_BINS)},loader=vi.fn(async()=>wave),cache=new PreparedAudioCache(undefined,loader),video={...base,kind:'video' as const,mime:'video/webm'};
+ expect(await cache.analyzeWaveform(video,b)).toBe('ready');expect(cache.waveform(b)).toBe(wave);expect(await cache.prepare(video,b)).toBe('skipped');cache.forget(b);expect(cache.waveform(b)).toBeUndefined();
+});
