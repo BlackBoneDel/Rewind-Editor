@@ -46,6 +46,9 @@ try {
  const proxyImage=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1400;c.height=1000;const ctx=c.getContext('2d');ctx.fillStyle='#27a345';ctx.fillRect(0,0,c.width,c.height);return c.toDataURL('image/png').split(',')[1];});
  const [proxyPicker]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Importar y añadir a la línea de tiempo'}).click()]);await proxyPicker.setFiles({name:'proxy-offline.png',mimeType:'image/png',buffer:Buffer.from(proxyImage,'base64')});await page.getByRole('button',{name:'Crear vista ligera de proxy-offline.png'}).click();await page.getByText('Vista ligera lista: proxy-offline.png').waitFor({timeout:30000});await page.locator('.timeline-clip.image').filter({hasText:'proxy-offline.png'}).click();await page.getByRole('button',{name:'Seleccionar imagen proxy-offline.png'}).waitFor();const proxyWidth=await page.getByRole('button',{name:'Seleccionar imagen proxy-offline.png'}).evaluate(async img=>{await img.decode();return img.naturalWidth;});if(proxyWidth!==1024)throw Error(`Vista ligera offline inválida: ${proxyWidth}`);await page.getByRole('button',{name:'Liberar vista ligera de proxy-offline.png'}).click();
 
+ // Primera creación de una forma después de desconectar.
+ await page.getByText('Crear forma básica').click();await page.getByLabel('Tipo de forma').selectOption('triangle');await page.getByLabel('Color de forma').fill('#e03040');await page.getByRole('button',{name:'Crear forma y añadir'}).click();await page.locator('.timeline-clip.image').filter({hasText:'forma-triangulo.png'}).waitFor();
+
  // Primera inferencia después de desconectar: ni modelo ni runtime se habían usado online.
  const [portraitPicker]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Importar y añadir a la línea de tiempo'}).click()]);
  await portraitPicker.setFiles(resolve('tests/fixtures/astronaut.png'));
@@ -58,5 +61,5 @@ try {
  await page.getByRole('button',{name:'Aplicar separación de persona'}).click();
  await page.locator('.timeline-clip.image').filter({hasText:'astronaut-sin-fondo.png'}).waitFor();
  if(errors.length||external.length)throw Error(JSON.stringify({errors,external}));
- console.log('OK: subruta, preparación offline, inspección local de JSON, ejemplo, exportación 720p, reapertura, formas de onda WAV/MP3/OGG y vídeo, análisis de silencio, vista ligera, eliminación de fondo y segmentación local de persona, tiradores del visor, estado de almacenamiento y exportación de audio WAV, captura PNG, SRT, importación directa y persistencia offline.');await context.close();
+ console.log('OK: subruta, preparación offline, inspección local de JSON, ejemplo, exportación 720p, reapertura, formas de onda WAV/MP3/OGG y vídeo, análisis de silencio, vista ligera, forma básica, eliminación de fondo y segmentación local de persona, tiradores del visor, estado de almacenamiento y exportación de audio WAV, captura PNG, SRT, importación directa y persistencia offline.');await context.close();
 }finally{await browser?.close();await new Promise((resolveClose,reject)=>server.httpServer.close(err=>err?reject(err):resolveClose()));}
