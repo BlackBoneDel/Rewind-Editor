@@ -52,3 +52,15 @@ cp tests/fixtures/audio-660.weba tests/fixtures/audio-660.webm
 ### Fotografía para segmentación experimental
 
 `astronaut.png` se extrajo sin modificaciones del wheel oficial `scikit-image==0.25.2`, archivo `skimage/data/astronaut.png`. Su documentación identifica a la astronauta Eileen Collins y la describe como una fotografía de NASA en dominio público sin restricciones conocidas. No se utiliza para identificar a nadie; es una muestra puntual para comprobar el flujo de segmentación. SHA-256: `88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5`.
+
+- `proxy-silent.webm`: vídeo sintético silencioso de 960 × 540, 12 fps y 2 segundos, generado con el patrón `testsrc2` de FFmpeg. Sirve para comprobar una vista ligera temporal y la conservación del original.
+
+```sh
+ffmpeg -f lavfi -i 'testsrc2=size=960x540:rate=12:duration=2' -c:v libvpx -b:v 400k -an -y tests/fixtures/proxy-silent.webm
+```
+
+- `proxy-offset.webm`: el mismo patrón sintético sin audio, con el primer fotograma en 1 segundo, para verificar que el proxy no desplaza silenciosamente los tiempos.
+
+```sh
+ffmpeg -itsoffset 1 -f lavfi -i 'testsrc2=size=960x540:rate=12:duration=1' -c:v libvpx -b:v 400k -an -copyts -avoid_negative_ts disabled -y tests/fixtures/proxy-offset.webm
+```
