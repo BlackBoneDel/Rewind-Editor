@@ -35,6 +35,8 @@ jobs:
       - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps chromium
       - name: Comprobar primer análisis con caché Vite vacía
         run: bash scripts/ci-with-annotations.sh node scripts/test-vite-cold-person.mjs
+      - name: Comprobar primer vídeo ligero con caché Vite vacía
+        run: bash scripts/ci-with-annotations.sh node scripts/test-vite-cold-video-proxy.mjs
       - run: npm run build -- --base /Rewind-Editor/
       - run: bash scripts/ci-with-annotations.sh node scripts/test-pages-build.mjs
   webkit-storage-diagnostic:
