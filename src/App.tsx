@@ -254,7 +254,7 @@ export default function App({projectId='legacy'}:{projectId?:string}){
   const addTrack=(kind:Track['kind'])=>{const track:Track={id:uid(),kind,name:`${kind==='video'?'Video':kind==='audio'?'Audio':'Texto'} ${project.tracks.filter(t=>t.kind===kind).length+1}`,muted:false,hidden:false,locked:false};commit(p=>({...p,tracks:kind==='text'?[track,...p.tracks]:[...p.tracks,track]}));};
   const onDrop=(e:DragEvent)=>{e.preventDefault();if(e.dataTransfer.files.length)void importFiles(e.dataTransfer.files,!!(e.target as Element).closest('.timeline'));};
   const startDrag=(e:React.PointerEvent,c:Clip,mode:'move'|'left'|'right'='move')=>{
-    e.stopPropagation();e.preventDefault();setSelected(c.id);const base=projectRef.current;
+    e.stopPropagation();e.preventDefault();setSelected(c.id);const base=projectRef.current,revision=editRevision.current;
     if(base.tracks.find(t=>t.id===c.trackId)?.locked){setMessage('La pista está bloqueada.');return;}
     const origin=e.clientX,pointer=e.pointerId;let delta=0,draft=base,ambiguous=false,outOfBounds=false;
     const move=(event:PointerEvent)=>{if(event.pointerId!==pointer)return;delta=event.clientX-origin;const displacement=delta/zoom;const threshold=8/zoom;let result:Project|null=base;
@@ -264,7 +264,7 @@ export default function App({projectId='legacy'}:{projectId?:string}){
       ambiguous=result===null;outOfBounds=!!result&&!timelineFits(result);draft=result&&!outOfBounds?result:base;setDragProject(draft);
     };
     const cleanup=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);setDragProject(null);};
-    const up=(event:PointerEvent)=>{if(event.pointerId!==pointer)return;cleanup();if(outOfBounds){setMessage('La línea de tiempo admite como máximo 24 horas.');return;}if(ambiguous){setMessage('No se puede aplicar el desplazamiento: hay clips superpuestos en esta pista.');return;}if(Math.abs(delta)>3 && draft!==base){if(projectRef.current!==base){setMessage('La edición cambió durante el arrastre; inténtalo de nuevo.');return;}commit(()=>draft);}};
+    const up=(event:PointerEvent)=>{if(event.pointerId!==pointer)return;cleanup();if(outOfBounds){setMessage('La línea de tiempo admite como máximo 24 horas.');return;}if(ambiguous){setMessage('No se puede aplicar el desplazamiento: hay clips superpuestos en esta pista.');return;}if(Math.abs(delta)>3 && draft!==base){if(projectRef.current!==base||editRevision.current!==revision){setMessage('La edición cambió durante el arrastre; inténtalo de nuevo.');return;}commit(()=>draft);}};
     const cancel=(event:PointerEvent)=>{if(event.pointerId===pointer)cleanup();};
     window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);
   };

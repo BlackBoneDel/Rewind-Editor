@@ -59,3 +59,13 @@ test('rechaza una copia anterior de más de 24 horas sin modificar el proyecto a
   await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).toHaveValue('Un buen comienzo');
   await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();await expect(page.locator('.timeline-clip.image')).toHaveCount(1);
 });
+
+for(const undo of [false,true])test(`descarta el arrastre de línea de tiempo si hay una edición${undo?' y se deshace':''}`,async({page})=>{
+  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');
+  const clip=page.locator('.timeline-clip.image'),box=(await clip.boundingBox())!;
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+90,box.y+box.height/2);
+  await page.getByRole('button',{name:'+ Pista de audio'}).evaluate((button:HTMLButtonElement)=>button.click());
+  if(undo)await page.getByRole('button',{name:'Deshacer',exact:true}).evaluate((button:HTMLButtonElement)=>button.click());
+  await page.mouse.up();await expect(page.getByRole('status')).toContainText('cambió durante el arrastre');
+  await clip.click();await expect(page.locator('label').filter({hasText:'Inicio'}).locator('input')).toHaveValue('0');
+});
