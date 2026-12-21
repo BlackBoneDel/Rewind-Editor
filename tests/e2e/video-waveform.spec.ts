@@ -32,7 +32,7 @@ test('cancelar y recargar no conservan la onda temporal del vídeo',async({page,
 
 
 test('vídeo con audio muestra onda o informa de incompatibilidad sin perder el clip',async({page,browserName})=>{
- const supported=await page.evaluate(()=>!!document.createElement('video').canPlayType('video/webm; codecs="vp8, opus"'));test.skip(!supported,'El navegador no anuncia VP8/Opus en WebM.');
+ const supported=await page.evaluate(()=>!!document.createElement('video').canPlayType('video/webm; codecs="vp8, opus"'));if(!supported)console.log('VIDEO_WAVEFORM_RESULT '+JSON.stringify({browserName,succeeded:false,reason:'VP8/Opus no anunciado'}));test.skip(!supported,'El navegador no anuncia VP8/Opus en WebM.');
  await page.goto('/');await page.getByRole('button',{name:'Crear proyecto'}).click();await expect(page.locator('.saved')).toContainText('Guardado');await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/sync-flash.webm'));await page.getByRole('button',{name:'Añadir sync-flash.webm',exact:true}).click();await page.getByRole('button',{name:'Analizar forma de onda de sync-flash.webm'}).click();
  const ready=page.getByText('Forma de onda analizada: sync-flash.webm'),failure=page.getByText('No se pudo analizar la forma de onda de sync-flash.webm; la exportación no cambia.');await expect(ready.or(failure)).toBeVisible({timeout:30000});const succeeded=await ready.isVisible();console.log('VIDEO_WAVEFORM_RESULT '+JSON.stringify({browserName,succeeded}));if(browserName==='chromium')expect(succeeded).toBe(true);await expect(page.getByRole('img',{name:'Forma de onda de sync-flash.webm'})).toHaveCount(succeeded?1:0);await expect(page.locator('.timeline-clip.video')).toBeVisible();
 });

@@ -39,4 +39,10 @@ else
   summary=$(tail -n 12 "$log_file" | grep -E '[0-9]+ (passed|skipped|failed)' | tr '\n' ' ' | cut -c1-1000 || true)
   if [ -n "$summary" ]; then echo "::notice title=Resumen de pruebas::$summary"; fi
 fi
+# Estos resultados distinguen soporte real de una degradación explícita; un
+# test aprobado con aviso no certifica que el navegador haya podido decodificar.
+feature_results=$(grep -E '^(VIDEO_WAVEFORM_RESULT|IMAGE_PROXY_RESULT|WEBKIT_CODEC_DIAGNOSTIC) ' "$log_file" | tail -n 10 | sed -E 's~https?://[^[:space:]]+~[URL omitida]~g' | tr '\n' ' ' | cut -c1-2000 || true)
+feature_results=${feature_results//'%'/'%25'}
+feature_results=${feature_results//$'\r'/'%0D'}
+if [ -n "$feature_results" ]; then echo "::notice title=Resultados de capacidades::$feature_results"; fi
 exit "$status"
