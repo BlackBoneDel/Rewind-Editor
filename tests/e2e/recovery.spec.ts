@@ -86,7 +86,7 @@ test('no vincula un audio demasiado corto para los clips del proyecto',async({pa
 });
 
 
-test('no añade un archivo si el proyecto cambia durante una importación asíncrona',async({page})=>{
+for(const undo of [false,true])test(`no añade un archivo si el proyecto cambia${undo?' y se deshace':''} durante una importación asíncrona`,async({page})=>{
   await page.goto('/?project=legacy');test.skip(!(await page.evaluate(()=>typeof FileSystemFileHandle!=='undefined' && 'createWritable' in FileSystemFileHandle.prototype)),'No hay escritura OPFS en este navegador.');
   await page.addInitScript(()=>{
     const original=FileSystemFileHandle.prototype.createWritable;
@@ -100,14 +100,14 @@ test('no añade un archivo si el proyecto cambia durante una importación asínc
   await page.evaluate(()=>{(window as unknown as {holdWrites:boolean}).holdWrites=true;});
   await page.locator('input[type=file]').first().setInputFiles(resolve('public/demo/coast.jpg'));
   await page.waitForFunction(()=>(window as unknown as {writeStarted:boolean}).writeStarted===true);
-  await page.getByRole('textbox',{name:'Nombre del proyecto'}).fill('Proyecto modificado');
+  await page.getByRole('textbox',{name:'Nombre del proyecto'}).fill('Proyecto modificado');if(undo)await page.getByRole('button',{name:'Deshacer',exact:true}).click();
   await page.evaluate(()=>{(window as unknown as {releaseWrite:()=>void}).releaseWrite();});
   await expect(page.getByRole('status')).toContainText('cambió durante la importación');
   await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toHaveCount(0);
-  await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).toHaveValue('Proyecto modificado');
+  await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).toHaveValue(undo?'Un buen comienzo':'Proyecto modificado');
 });
 
-test('no aplica una vinculación si el proyecto cambia mientras se inspecciona el archivo',async({page})=>{
+for(const undo of [false,true])test(`no aplica una vinculación si el proyecto cambia${undo?' y se deshace':''} mientras se inspecciona el archivo`,async({page})=>{
   await page.addInitScript(()=>{
     const original=window.createImageBitmap;
     window.createImageBitmap=async function(...args:Parameters<typeof createImageBitmap>){
@@ -124,10 +124,10 @@ test('no aplica una vinculación si el proyecto cambia mientras se inspecciona e
   await expect(page.getByRole('button',{name:'Vincular'})).toBeVisible();await page.evaluate(()=>{(window as unknown as {holdInspect:boolean}).holdInspect=true;});
   const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Vincular'}).click()]);await chooser.setFiles(resolve('public/demo/coast.jpg'));
   await page.waitForFunction(()=>(window as unknown as {inspectStarted:boolean}).inspectStarted===true);
-  await page.getByRole('textbox',{name:'Nombre del proyecto'}).fill('Cambio concurrente');
+  await page.getByRole('textbox',{name:'Nombre del proyecto'}).fill('Cambio concurrente');if(undo)await page.getByRole('button',{name:'Deshacer',exact:true}).click();
   await page.evaluate(()=>{(window as unknown as {releaseInspect:()=>void}).releaseInspect();});
   await expect(page.getByRole('status')).toContainText('cambió durante la vinculación');await expect(page.getByRole('button',{name:'Vincular'})).toBeVisible();
-  await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).toHaveValue('Cambio concurrente');
+  await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).toHaveValue(undo?'Un buen comienzo':'Cambio concurrente');
 });
 
 test('recupera la versión anterior tras corrupción, conserva el objeto dañado y sobrevive a la recarga',async({page})=>{
@@ -180,3 +180,7 @@ for(const corruption of ['huella contradictoria','recurso desvinculado'] as cons
   await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).not.toHaveValue('No aplicar');await expect(page.getByRole('button',{name:'Añadir coast.jpg',exact:true})).toBeVisible();
  });
 }
+
+for(const undo of [false,true])test(`no abre JSON tardío si el proyecto cambia${undo?' y se deshace':''} durante su lectura`,async({page,browserName})=>{
+ test.skip(browserName!=='chromium','Lectura de JSON simulada en Chromium.');await page.addInitScript(()=>{const original=File.prototype.text;File.prototype.text=function(){if(this.name!=='tardio.rewind.json')return original.call(this);return new Promise((resolve,reject)=>{(window as unknown as {releaseJson:()=>void}).releaseJson=()=>{void original.call(this).then(resolve,reject);};});};});await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');const [json]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Descargar proyecto JSON'}).click()]);const stream=await json.createReadStream(),chunks:Buffer[]=[];for await(const c of stream)chunks.push(Buffer.from(c));const project=JSON.parse(Buffer.concat(chunks).toString());project.name='JSON anterior';await page.locator('input[accept^=".json"]').setInputFiles({name:'tardio.rewind.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});await expect.poll(()=>page.evaluate(()=>typeof (window as unknown as {releaseJson?:()=>void}).releaseJson)).toBe('function');await page.getByRole('textbox',{name:'Nombre del proyecto'}).fill('Edición nueva');if(undo)await page.getByRole('button',{name:'Deshacer',exact:true}).click();await page.evaluate(()=>(window as unknown as {releaseJson:()=>void}).releaseJson());await expect(page.getByRole('status')).toContainText('cambió mientras se abría el archivo');await expect(page.getByRole('textbox',{name:'Nombre del proyecto'})).toHaveValue(undo?'Un buen comienzo':'Edición nueva');
+});
