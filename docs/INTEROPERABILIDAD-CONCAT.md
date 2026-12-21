@@ -1,0 +1,15 @@
+# Investigación de interoperabilidad con Concat
+
+**No hay importación ni exportación de proyectos Concat**, conversión de medios ni pruebas de ida y vuelta. La inspección de la pantalla de proyectos es superficial y de solo lectura: acepta JSON UTF-8 de hasta 2 MiB, reconoce determinados marcadores, cuenta registros y señala tasas fraccionarias explícitas. No comprueba relaciones, medios, efectos, requisitos, datos desconocidos, validez completa ni fidelidad. No sigue rutas ni las muestra; tampoco sube el archivo, modifica el original o cambia un proyecto Rewind. Los resultados no establecen que un archivo sea válido o compatible. Se descartan respuestas de lecturas anteriores al elegir otro archivo o borrar el informe.
+
+## Referencia observada
+
+Se consultó la versión de código de Concat `1fe16cc335555518fa70e2954cc6adb39f2d7833` (11 de diciembre de 2026), no una instalación o proyecto real verificado. Sus fuentes están bajo AGPL-3.0-or-later; esta función no incorpora código de Concat.
+
+- [Organización de carpetas y ajustes iniciales](https://github.com/jub0t/Concat/blob/1fe16cc335555518fa70e2954cc6adb39f2d7833/src/crates/concat-host/src/projects.rs): una carpeta puede contener `concat.json` o el nombre anterior `wolfcut.json`; el manifiesto inicial de ajustes incluye tamaño y una tasa racional. Los marcadores no autentican su procedencia.
+- [Documento de edición y tablas](https://github.com/jub0t/Concat/blob/1fe16cc335555518fa70e2954cc6adb39f2d7833/src/crates/concat-doc/src/file/mod.rs): el formato descrito usa el marcador `concat-project` edición 1 y tablas `media`, `sequences`, `lanes` e `items`. También conserva datos que no reconoce o no puede editar. Contar entradas no valida esas estructuras ni garantiza que sean editables.
+- [Base temporal](https://github.com/jub0t/Concat/blob/1fe16cc335555518fa70e2954cc6adb39f2d7833/src/crates/concat-doc/src/time.rs): en esa revisión el documento usa enteros a 705.600.000 unidades por segundo y tasas racionales. Rewind actualmente exige fps entero y almacena tiempos como números de JavaScript; redondear una tasa fraccionaria o un entero fuera del rango seguro perdería información.
+
+Antes de implementar intercambio se necesitan muestras creadas por versiones reales de Concat, validación de restricciones y datos desconocidos, una estrategia explícita de medios y rutas, controles de tamaño, conversión temporal sin pérdida o con advertencia, licencias y pruebas de ida y vuelta. No se debe sobrescribir el archivo original ni anunciar compatibilidad por reconocer su estructura. Las versiones futuras de Concat pueden cambiarla.
+
+La implementación tiene 18 pruebas unitarias sobre marcadores, tablas, tasas, tipos inesperados, límites y lectura UTF-8. En Chromium 133, tres pruebas comprobaron el informe, ausencia de solicitudes externas observadas, preservación de proyectos locales, accesibilidad axe, archivos inválidos o excesivos y descarte de una lectura tardía. La compilación real en subruta también ejecutó la inspección después de desconectarse. Las muestras son sintéticas; estas pruebas no son una validación de proyectos producidos por Concat.
