@@ -64,3 +64,9 @@ ffmpeg -f lavfi -i 'testsrc2=size=960x540:rate=12:duration=2' -c:v libvpx -b:v 4
 ```sh
 ffmpeg -itsoffset 1 -f lavfi -i 'testsrc2=size=960x540:rate=12:duration=1' -c:v libvpx -b:v 400k -an -copyts -avoid_negative_ts disabled -y tests/fixtures/proxy-offset.webm
 ```
+
+- `proxy-vfr.webm`: patrón sintético sin audio con intervalos de fotograma variables para comparar la búsqueda del proxy y el original en varios puntos.
+
+```sh
+ffmpeg -f lavfi -i 'testsrc2=size=960x540:rate=30:duration=3' -vf "select='not(mod(n,5))+between(n,15,28)'" -vsync vfr -c:v libvpx -b:v 400k -an -y tests/fixtures/proxy-vfr.webm
+```
