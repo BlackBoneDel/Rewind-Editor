@@ -1,5 +1,6 @@
 import {webkit} from '@playwright/test';
 import {probeInPage} from './codec-probe.mjs';
+import {captureProbe} from './codec-watchdog.mjs';
 
 const [variant,url]=process.argv.slice(2);
 // Casos controlados para probar el vigilante del proceso, sin navegador.
@@ -11,10 +12,12 @@ else {
  try {
   const page=await browser.newPage();
   await page.goto(url);
-  const result=await page.evaluate(probeInPage,{variant,timeoutMs:10000});
-  await browser.close();
+  // WebKit puede cerrar el contexto mientras consulta el códec. Es un
+  // resultado del diagnóstico, no soporte ni un fallo de infraestructura.
+  const result=await captureProbe(()=>page.evaluate(probeInPage,{variant,timeoutMs:10000}));
+  await browser.close().catch(()=>{});
   process.send?.({result});
  } finally {
-  await browser.close();
+  await browser.close().catch(()=>{});
  }
 }

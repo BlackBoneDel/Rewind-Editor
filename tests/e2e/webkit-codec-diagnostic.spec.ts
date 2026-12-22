@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {probeInPage} from '../helpers/codec-probe.mjs';
-import {isolatedCodecProbe} from '../helpers/codec-watchdog.mjs';
+import {captureProbe,isolatedCodecProbe} from '../helpers/codec-watchdog.mjs';
 
 // El proceso aislado evita que una consulta que bloquea WebKit congele el
 // corredor. Su límite incluye inicio, consulta y cierre, no prueba soporte.
@@ -11,9 +11,10 @@ for(const variant of ['vp9','vp8','opus-then-vp9'] as const) test(`diagnóstico 
 });
 
 test('el vigilante termina procesos bloqueados y no oculta errores',async()=>{
+ expect(await captureProbe(async()=>{throw new Error('contexto cerrado https://example.invalid/token');})).toBe('consulta falló: contexto cerrado [URL omitida]');
  expect(await isolatedCodecProbe('test-false','',5000)).toBe(false);
  expect(await isolatedCodecProbe('test-hang','',300)).toBe('proceso sin respuesta en 300 ms');
- await expect(isolatedCodecProbe('test-error','',5000)).rejects.toThrow('El proceso de diagnóstico terminó');
+ await expect(isolatedCodecProbe('test-error','',5000)).rejects.toThrow('fallo de prueba del proceso');
 });
 
 test('el diagnóstico acota promesas de códec sin confundir timeout y soporte',async({page})=>{
