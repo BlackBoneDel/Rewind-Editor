@@ -10,6 +10,7 @@ import { runCooperatingJobs } from './jobs';
 import { prepareCodecSubsystem } from './codec-preflight';
 import { checkAudioCodec, chooseVideoCodec } from './codec-query';
 import { withDeadline } from './deadline';
+import {decodeImage} from './decode-image';
 import { LazyAudioStream } from './lazy-audio-stream';
 import { preparedAudioRange, type PreparedAudio } from './prepared-audio';
 import { registerVorbisDecoder } from './vorbis-decoder';
@@ -32,10 +33,10 @@ export async function exportProject(project: Project, files: Map<string, Blob>, 
     for (const asset of project.assets) {
       if (!usedAssets.has(asset.id)) continue;
       const blob=files.get(asset.id); if (!blob) throw new Error(`Falta el archivo ${asset.name}. Vuelve a importarlo.`);
-      if (asset.kind==='image') { images.set(asset.id,await createImageBitmap(blob)); continue; }
+      if (asset.kind==='image') { images.set(asset.id,await decodeImage(blob,signal)); continue; }
       const input=new Input({source:new BlobSource(blob),formats:ALL_FORMATS}); inputs.push(input);
-      if (asset.kind==='video') { const track=await input.getPrimaryVideoTrack(); if (!track || !(await track.canDecode())) throw new Error(`No se puede decodificar el video ${asset.name}.`); videoSinks.set(asset.id,new CanvasSink(track,{poolSize:2})); videoStarts.set(asset.id,await track.getFirstTimestamp()); }
-      const audio=await input.getPrimaryAudioTrack(); if (asset.kind==='audio' && !audio) throw new Error(`No se encontró una pista de audio en ${asset.name}.`); if (audio) { if (!(await audio.canDecode())) throw new Error(`No se puede decodificar el audio de ${asset.name}.`); audioTracks.set(asset.id,new AudioBufferSink(audio)); }
+      if (asset.kind==='video') { const track=await withDeadline(()=>input.getPrimaryVideoTrack(),signal,15000,'La lectura de vídeo'); if (!track || !(await withDeadline(()=>track.canDecode(),signal,15000,'La compatibilidad de vídeo'))) throw new Error(`No se puede decodificar el video ${asset.name}.`); videoSinks.set(asset.id,new CanvasSink(track,{poolSize:2})); videoStarts.set(asset.id,await withDeadline(()=>track.getFirstTimestamp(),signal,15000,'El inicio del vídeo')); }
+      const audio=await withDeadline(()=>input.getPrimaryAudioTrack(),signal,15000,'La lectura de audio'); if (asset.kind==='audio' && !audio) throw new Error(`No se encontró una pista de audio en ${asset.name}.`); if (audio) { if (!(await withDeadline(()=>audio.canDecode(),signal,15000,'La compatibilidad de audio'))) throw new Error(`No se puede decodificar el audio de ${asset.name}.`); audioTracks.set(asset.id,new AudioBufferSink(audio)); }
     }
     const audible=project.clips.filter(c=>c.start<rangeEnd&&c.start+c.duration>rangeStart&&c.assetId && audioTracks.has(c.assetId) && !project.tracks.find(t=>t.id===c.trackId)?.muted && (c.volume>0 || !!c.keyframes?.volume?.some(key=>key.value>0)));
     if (audible.length && !(await checkAudioCodec(()=>canEncodeAudio('opus',{numberOfChannels:2,sampleRate:48000}),signal))) throw new Error('Este navegador no puede codificar el audio Opus necesario para esta exportación.');
