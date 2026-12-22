@@ -25,6 +25,6 @@ export async function exportFrame(project:Project,files:ReadonlyMap<string,Blob>
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se pudo crear el lienzo de captura.');ctx.fillStyle=project.background??'#000000';ctx.fillRect(0,0,width,height);const renderContext={ctx,width,height,project,images,videoSinks,videoStarts};
   for(const clip of clips){if(signal.aborted)throw new DOMException('Cancelado','AbortError');await drawVisualClip(renderContext,clip,at,signal);}
   const blob=await withDeadline(()=>new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('No se pudo crear el PNG.')),'image/png')),signal,30000,'La creación del PNG');
-  if(stream){await stream.write(blob);if(signal.aborted)throw new DOMException('Cancelado','AbortError');await stream.close();return null;}return blob;
+  if(stream){await withDeadline(()=>stream.write(blob),signal,30000,'La escritura del PNG');if(signal.aborted)throw new DOMException('Cancelado','AbortError');await withDeadline(()=>stream.close(),signal,30000,'El cierre del PNG');return null;}return blob;
  }finally{inputs.forEach(input=>input.dispose());images.forEach(image=>image.close());}
 }

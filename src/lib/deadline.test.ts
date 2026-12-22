@@ -4,7 +4,7 @@ afterEach(()=>vi.useRealTimers());
 describe('espera acotada del decodificador',()=>{
   it('devuelve el valor si la operación termina',async()=>{await expect(withDeadline(async()=>42,undefined,100,'Decodificar')).resolves.toBe(42);});
   it('propaga el error original',async()=>{const e=new Error('fallo');await expect(withDeadline(async()=>{throw e;},undefined,100,'Decodificar')).rejects.toBe(e);});
-  it('avisa cuando se supera el plazo',async()=>{vi.useFakeTimers();const p=withDeadline(()=>new Promise(()=>{}),undefined,100,'Decodificar');const result=expect(p).rejects.toThrow('Decodificar tardó demasiado');await vi.advanceTimersByTimeAsync(100);await result;});
+  it('avisa cuando se supera el plazo',async()=>{vi.useFakeTimers();const p=withDeadline(()=>new Promise(()=>{}),undefined,100,'Decodificar');const result=expect(p).rejects.toThrow('Decodificar tardó demasiado. Vuelve a intentarlo.');await vi.advanceTimersByTimeAsync(100);await result;});
   it('rechaza inmediatamente si ya se canceló',async()=>{const c=new AbortController();c.abort();const fn=vi.fn();await expect(withDeadline(fn,c.signal,100,'Decodificar')).rejects.toMatchObject({name:'AbortError'});expect(fn).not.toHaveBeenCalled();});
   it('rechaza si se cancela durante la espera',async()=>{const c=new AbortController(),p=withDeadline(()=>new Promise(()=>{}),c.signal,1000,'Decodificar');c.abort();await expect(p).rejects.toMatchObject({name:'AbortError'});});
   it('no inicia la operación si se cancela antes del siguiente microturno',async()=>{const c=new AbortController(),fn=vi.fn(async()=>1),p=withDeadline(fn,c.signal,1000,'Decodificar');c.abort();await expect(p).rejects.toMatchObject({name:'AbortError'});await Promise.resolve();expect(fn).not.toHaveBeenCalled();});
