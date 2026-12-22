@@ -1,4 +1,4 @@
-/** Un proxy local y temporal de vídeo silencioso; nunca sustituye la fuente al exportar. */
+/** Un proxy local y temporal de vídeo; nunca sustituye la fuente al exportar. */
 export const MAX_VIDEO_PROXY_SOURCE=20*1024*1024;
 export const MAX_VIDEO_PROXY_OUTPUT=8*1024*1024;
 export const MAX_VIDEO_PROXY_SECONDS=10;

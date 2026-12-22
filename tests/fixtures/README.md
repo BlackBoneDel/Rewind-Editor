@@ -70,3 +70,13 @@ ffmpeg -itsoffset 1 -f lavfi -i 'testsrc2=size=960x540:rate=12:duration=1' -c:v 
 ```sh
 ffmpeg -f lavfi -i 'testsrc2=size=960x540:rate=30:duration=3' -vf "select='not(mod(n,5))+between(n,15,28)'" -vsync vfr -c:v libvpx -b:v 400k -an -y tests/fixtures/proxy-vfr.webm
 ```
+
+- `proxy-av.mp4`: vídeo H.264/AAC sintético 960×540/30 fps, 3 s, destello y tono mono de 1 kHz entre 1 y 1,2 s; se compara la sincronía de una vista ligera con audio y la exportación WAV del original. `proxy-av-stereo.mp4` es el mismo patrón con 440 Hz a la izquierda y 1 kHz a la derecha. Ambas muestras usan AAC con pre-roll; no representan todos los archivos ni perfiles.
+- `proxy-multiaudio.mp4` duplica la pista de audio del primero y `proxy-delayed-audio.mp4` la desplaza 0,5 s. Se usan para comprobar rechazo explícito y conservación del original.
+
+```sh
+ffmpeg -y -f lavfi -i "color=c=black:s=960x540:r=30:d=3,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='gte(t,1)*lt(t,1.2)'" -f lavfi -i "aevalsrc='if(gte(t,1)*lt(t,1.2),0.6*sin(2*PI*1000*t),0)':s=48000:d=3" -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest tests/fixtures/proxy-av.mp4
+ffmpeg -y -f lavfi -i "color=c=black:s=960x540:r=30:d=3,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='gte(t,1)*lt(t,1.2)'" -f lavfi -i "aevalsrc='if(gte(t,1)*lt(t,1.2),0.6*sin(2*PI*440*t),0)|if(gte(t,1)*lt(t,1.2),0.6*sin(2*PI*1000*t),0)':s=48000:d=3" -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest tests/fixtures/proxy-av-stereo.mp4
+ffmpeg -y -i tests/fixtures/proxy-av.mp4 -map 0:v -map 0:a -map 0:a -c copy tests/fixtures/proxy-multiaudio.mp4
+ffmpeg -y -i tests/fixtures/proxy-av.mp4 -itsoffset 0.5 -i tests/fixtures/proxy-av.mp4 -map 0:v -map 1:a -c copy tests/fixtures/proxy-delayed-audio.mp4
+```
