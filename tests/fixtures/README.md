@@ -80,3 +80,11 @@ ffmpeg -y -f lavfi -i "color=c=black:s=960x540:r=30:d=3,drawbox=x=0:y=0:w=iw:h=i
 ffmpeg -y -i tests/fixtures/proxy-av.mp4 -map 0:v -map 0:a -map 0:a -c copy tests/fixtures/proxy-multiaudio.mp4
 ffmpeg -y -i tests/fixtures/proxy-av.mp4 -itsoffset 0.5 -i tests/fixtures/proxy-av.mp4 -map 0:v -map 1:a -c copy tests/fixtures/proxy-delayed-audio.mp4
 ```
+
+- `proxy-long.mp4`: 12 s sintéticos a 960×540 y 12 fps con dos eventos simultáneos (destello y tono mono) cerca de los segundos 3 y 9. `proxy-limit.webm` y `proxy-too-long.webm`: negro silencioso a 960×540 y 6 fps, de 20 y 20,5 s, para comprobar el límite de duración. Son patrones simples, no representan material de producción.
+
+```sh
+ffmpeg -y -f lavfi -i "color=c=black:s=960x540:r=12:d=12,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='between(t,3,3.25)+between(t,9,9.25)'" -f lavfi -i "aevalsrc='if(between(t,3,3.25)+between(t,9,9.25),0.6*sin(2*PI*1000*t),0)':s=48000:d=12" -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest tests/fixtures/proxy-long.mp4
+ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=6:d=20' -c:v libvpx -b:v 100k -an tests/fixtures/proxy-limit.webm
+ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=6:d=20.5' -c:v libvpx -b:v 100k -an tests/fixtures/proxy-too-long.webm
+```
