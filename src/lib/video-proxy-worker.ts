@@ -1,5 +1,6 @@
-import {ALL_FORMATS,BlobSource,Conversion,Input,Output,QUALITY_LOW,StreamTarget,WebMOutputFormat} from 'mediabunny';
+import {ALL_FORMATS,BlobSource,Conversion,EncodedPacketSink,Input,Output,QUALITY_LOW,StreamTarget,WebMOutputFormat} from 'mediabunny';
 import {MAX_VIDEO_PROXY_OUTPUT,MAX_VIDEO_PROXY_SECONDS,MAX_VIDEO_PROXY_SOURCE} from './video-proxy';
+import {ProxyAudioPacketGuard} from './video-proxy-audio';
 
 // El worker se termina al cancelar o llegar al plazo, incluso con códecs bloqueados.
 // Nunca se descarta una pista de audio: se rechazan fuentes fuera del alcance probado.
@@ -14,6 +15,7 @@ self.onmessage=async(event:MessageEvent<Blob>)=>{
   if(audio.length){const [audioStart,audioEnd,channels,rate]=await Promise.all([audio[0].getFirstTimestampOrNull(),audio[0].computeDuration(),audio[0].getNumberOfChannels(),audio[0].getSampleRate()]);if(audioStart===null||!Number.isFinite(audioStart)||!Number.isFinite(audioEnd)||audioStart<-.05||audioStart>.01||Math.abs(audioEnd-duration)>.1||!Number.isInteger(channels)||channels<1||channels>2||!Number.isFinite(rate)||rate<8000||rate>96000)throw new Error('El audio debe ser mono o estéreo y con inicio y duración similares al vídeo.');}
   if(start===null||!Number.isFinite(start)||Math.abs(start)>0.001||!Number.isFinite(duration)||duration<=0||duration>MAX_VIDEO_PROXY_SECONDS)throw new Error(`Se requiere un vídeo de hasta ${MAX_VIDEO_PROXY_SECONDS} segundos que empiece en cero.`);
   if(!width||!height||width>4096||height>4096||width*height>8_294_400||Math.max(width,height)<=640)throw new Error('Se admiten imágenes de vídeo mayores de 640 píxeles y hasta 8,3 megapíxeles y 4096 píxeles por lado.');
+  if(audio.length){const guard=new ProxyAudioPacketGuard();for await(const packet of new EncodedPacketSink(audio[0]).packets(undefined,undefined,{metadataOnly:true})){guard.add(packet);}guard.finish();}
   const factor=640/Math.max(width,height),w=Math.max(2,Math.round(width*factor/2)*2),h=Math.max(2,Math.round(height*factor/2)*2);
   const bytes=new Uint8Array(MAX_VIDEO_PROXY_OUTPUT);let length=0,frames=0;
   const target=new StreamTarget(new WritableStream({write(chunk){const end=chunk.position+chunk.data.byteLength;if(!Number.isSafeInteger(end)||chunk.position<0||end>bytes.length)throw new Error('La vista ligera supera 8 MiB.');bytes.set(chunk.data,chunk.position);length=Math.max(length,end);}}));

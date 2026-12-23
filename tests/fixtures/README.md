@@ -88,3 +88,9 @@ ffmpeg -y -f lavfi -i "color=c=black:s=960x540:r=12:d=12,drawbox=x=0:y=0:w=iw:h=
 ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=6:d=20' -c:v libvpx -b:v 100k -an tests/fixtures/proxy-limit.webm
 ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=6:d=20.5' -c:v libvpx -b:v 100k -an tests/fixtures/proxy-too-long.webm
 ```
+
+- `proxy-gap.mp4`: vídeo sintético negro de 3 s y tono AAC con selección temporal que produce un paquete con duración declarada anómala (aproximadamente 533 ms). Se usa para comprobar el rechazo conservador por metadatos; algunos decodificadores pueden normalizar timestamps, por lo que esta muestra no demuestra la detección de todas las discontinuidades de audio.
+
+```sh
+ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=12:d=3' -f lavfi -i 'sine=frequency=440:sample_rate=48000:duration=3' -af "aselect='not(between(t,1,1.5))'" -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -b:a 96k -shortest tests/fixtures/proxy-gap.mp4
+```
