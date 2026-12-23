@@ -50,7 +50,7 @@ describe('coherencia de referencias en copias',()=>{
  });
  it('congela tanto el proyecto como el mapa de archivos antes de esperar',async()=>{
   let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
-  class SlowBlob extends Blob { override async arrayBuffer(){await gate;return super.arrayBuffer();} }
+  class SlowBlob extends Blob { override stream():ReturnType<Blob['stream']>{const reader=super.stream().getReader();return new ReadableStream({async pull(controller){await gate;const next=await reader.read();if(next.done)controller.close();else controller.enqueue(next.value);}});} }
   const p=demoProject();p.assets.push({...p.assets[0],id:'second',name:'segundo'});
   const files=new Map([['demo-coast',new SlowBlob(['primero'])],['second',file('segundo')]]);
   const promise=createBackup(p,files);p.name='cambiado';p.assets[1].name='alterado';p.assets[1].id='other';files.set('second',file('distinto'));files.delete('demo-coast');release();
@@ -59,4 +59,9 @@ describe('coherencia de referencias en copias',()=>{
  it('no modifica el objeto original ni el mapa al crear una copia',async()=>{
   const p=demoProject(),before=structuredClone(p),f=file('contenido'),files=new Map([['demo-coast',f]]);await createBackup(p,files);expect(p).toEqual(before);expect(files.get('demo-coast')).toBe(f);
  });
+});
+
+it('calcula la huella de una copia por bloques sin pedir todo el archivo como ArrayBuffer',async()=>{
+ class StreamOnly extends Blob{override arrayBuffer():Promise<ArrayBuffer>{throw new Error('no se debe cargar completo');}override stream():ReturnType<Blob['stream']>{return new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode('contenido por bloques'));controller.close();}});}}
+ const p=demoProject(),source=new StreamOnly(['contenido por bloques'],{type:'image/png'});const packed=await createBackup(p,new Map([['demo-coast',source]]));const restored=await readBackup(packed);expect(await restored.files.get('demo-coast')!.text()).toBe('contenido por bloques');expect(restored.hashes.get('demo-coast')).toBe(await hash('contenido por bloques'));
 });

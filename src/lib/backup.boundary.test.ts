@@ -20,7 +20,7 @@ function fakeMediaAtTotal(total:number){
     size=total-12-new TextEncoder().encode(JSON.stringify(header)).length;
   }
   // Un objeto de prueba evita reservar 256 MiB; solo ejercita las comparaciones de tamaño.
-  const file={size,arrayBuffer:async()=>new ArrayBuffer(0)} as Blob;
+  const file={size,stream:()=>new Blob([]).stream()} as Blob;
   return {project,files:new Map([['demo-coast',file]])};
 }
 

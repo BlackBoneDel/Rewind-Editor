@@ -1,5 +1,7 @@
 # Auditoría manual y avance de la siguiente fase
 
+> Esta auditoría y sus listas reflejan el momento de cada revisión. Algunas capacidades y pruebas posteriores ya se han ampliado; para el estado vigente y sus límites, consulta [FASES.md](FASES.md), [VERIFICACION-FASE2.md](VERIFICACION-FASE2.md) e [INVESTIGACION-IA-LOCAL.md](INVESTIGACION-IA-LOCAL.md). Las fases 2, 3 y 4 siguen abiertas.
+
 Esta revisión es un incremento, no una certificación ni una afirmación de que se hayan auditado exhaustivamente todos los archivos. Se inspeccionaron los módulos de modelo (`src/core`), persistencia, bloqueo, backup, medios y exportación (`src/lib`), las rutas principales de `App.tsx`, configuración y partes de pruebas y scripts. Quedan por revisar de forma completa y detallada toda la interfaz, estilos, scripts y pruebas; los archivos binarios y dependencias no se auditaron línea por línea.
 
 ## Cambios realizados
@@ -23,9 +25,9 @@ Esta revisión es un incremento, no una certificación ni una afirmación de que
 3. La persistencia y medios usan IndexedDB y OPFS por separado: la limpieza es de mejor esfuerzo, no una transacción atómica entre ambos. Cierres inesperados pueden dejar huérfanos; faltan pruebas de fallos y estrategia de recuperación verificable.
 4. La vista previa usa elementos multimedia y temporizador de interfaz. Su sincronía, la equivalencia visual con Canvas y la precisión VFR no están certificadas; faltan medios variados y mediciones de sincronía.
 5. El procesamiento de exportación sigue en el contexto principal y puede requerir mucha memoria. La ruta sin File System Access mantiene la salida en memoria; no hay garantía para proyectos largos ni dispositivos de bajos recursos.
-6. No se han ejecutado las pruebas reales en Firefox, WebKit/Safari, Windows, macOS ni dispositivos físicos. La matriz CI preparada no prueba por sí misma esos entornos.
+6. En esta revisión inicial no se habían ejecutado pruebas en Firefox, WebKit, Windows, macOS ni dispositivos físicos. La CI posterior sí ejecutó Firefox y WebKit en Linux y unitarias/compilación en Windows y macOS; siguen faltando dispositivos físicos y pruebas amplias de navegadores en esos sistemas.
 7. `App.tsx` y CSS están muy concentrados; separar componentes, estado y estilos facilitaría auditoría, accesibilidad y pruebas. Falta una revisión manual completa de estos archivos y de los scripts auxiliares.
-8. La fase 3 solo tiene el incremento indicado; transiciones, proxies, waveforms, workers y formatos avanzados siguen pendientes. La fase 4 no está implementada. No se declara cerrada ninguna de ellas.
+8. En el momento de esta revisión la fase 3 solo tenía el incremento indicado. Después se añadieron transiciones, ondas y workers limitados, y una integración experimental de segmentación en fase 4; aún faltan proxies, ampliación de capacidades y pruebas. Ninguna de esas fases se declara cerrada.
 
 
 ## Continuación: protección de tiempos extremos

@@ -33,6 +33,10 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps chromium
+      - name: Comprobar primer análisis con caché Vite vacía
+        run: bash scripts/ci-with-annotations.sh node scripts/test-vite-cold-person.mjs
+      - name: Comprobar primer vídeo ligero con caché Vite vacía
+        run: bash scripts/ci-with-annotations.sh node scripts/test-vite-cold-video-proxy.mjs
       - run: npm run build -- --base /Rewind-Editor/
       - run: bash scripts/ci-with-annotations.sh node scripts/test-pages-build.mjs
   webkit-storage-diagnostic:
@@ -55,6 +59,7 @@ jobs:
       matrix:
         include:
           - { file: tests/e2e/webkit-audio-diagnostic.spec.ts, label: audio-independiente }
+          - { file: tests/e2e/audio-formats.spec.ts, label: audio-formatos }
           - { file: tests/e2e/webkit-codec-diagnostic.spec.ts, label: codecs }
           - { file: tests/e2e/webkit-decoder-diagnostic.spec.ts, label: decodificador }
           - { file: tests/e2e/webkit-vorbis-timeout.spec.ts, label: timeout-vorbis }
@@ -69,6 +74,10 @@ jobs:
           - { file: tests/e2e/formats.spec.ts, label: formatos }
           - { file: tests/e2e/cancellation.spec.ts, label: cancelacion }
           - { file: tests/e2e/invalid-audio.spec.ts, label: audio-invalido }
+          - { file: tests/e2e/background-removal.spec.ts, label: fondo }
+          - { file: tests/e2e/preview-rotation-handle.spec.ts, label: giro }
+          - { file: tests/e2e/preview-video-handles.spec.ts, label: visor-video }
+          - { file: tests/e2e/text-project-validation.spec.ts, label: validacion-texto }
     name: WebKit diagnóstico (${{ matrix.label }})
     runs-on: ubuntu-24.04
     steps:
@@ -86,6 +95,24 @@ jobs:
       - run: bash scripts/ci-with-annotations.sh npx playwright test ${{ matrix.file }} --workers=1
         env:
           REWIND_BROWSER: webkit
+  person-segmentation-focused:
+    name: Segmentación de persona (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: bash scripts/ci-with-annotations.sh npx playwright install --with-deps ${{ matrix.browser }}
+      - run: bash scripts/ci-with-annotations.sh npx playwright test tests/e2e/person-segmentation.spec.ts --workers=1
+        env:
+          REWIND_BROWSER: ${{ matrix.browser }}
   firefox-offline:
     name: Firefox diagnóstico (offline)
     runs-on: ubuntu-24.04

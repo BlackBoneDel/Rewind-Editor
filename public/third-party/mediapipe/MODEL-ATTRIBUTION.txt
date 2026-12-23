@@ -1,0 +1,20 @@
+MediaPipe Selfie Segmentation (general model)
+Copyright Google LLC and MediaPipe contributors.
+
+Source: @mediapipe/selfie_segmentation 0.1.1675465747,
+https://www.npmjs.com/package/@mediapipe/selfie_segmentation/v/0.1.1675465747
+File: selfie_segmentation.tflite
+The package metadata declares Apache-2.0. The official model card states
+Apache-2.0 for the general and landscape models:
+https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf
+Original SHA-256: 8d13b7fae74af625c641226813616a2117bd6bca19eb3b75574621fc08557f27
+
+Rewind's distributed copy was modified by adding TFLite metadata describing
+input normalization (mean 0, standard deviation 255). Its graph and 116 original
+buffers were compared with the original; see tests/research/annotate-selfie-model.py.
+Modified SHA-256: 3157389c0aa7c78852673ad791baa1cd4016a780561f5a5f04ff27579f724ed5
+
+License text: LICENSE, in this directory. The runtime and its bundled dependency
+notices are in NOTICE. The model is intended for human segmentation, not human
+identification, surveillance, or critical decisions. See the model card for its
+scope and limitations.

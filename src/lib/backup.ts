@@ -1,4 +1,5 @@
 import { projectValid, type Project } from '../core/project';
+import { fingerprint } from './fingerprint';
 
 // Formato binario sencillo y sin compresión: firma + longitud LE + JSON + medios consecutivos.
 const MAGIC = new TextEncoder().encode('REWIND1\n');
@@ -6,7 +7,7 @@ const MAX_HEADER = 4 * 1024 * 1024;
 export const MAX_BACKUP_BYTES = 256 * 1024 * 1024;
 type Entry = { id: string; size: number; sha256: string };
 type Header = { version: 1; project: Project; entries: Entry[] };
-const digest = async (blob:Blob) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+const digest = fingerprint;
 const failure = (reason:string) => new Error(`Copia de seguridad: ${reason}`);
 
 /** Todos los medios deben estar disponibles. Calcula integridad antes de ofrecer la descarga. */
@@ -29,7 +30,7 @@ export async function createBackup(project:Project, files:Map<string,Blob>):Prom
 }
 
 /** Valida límites, estructura y huellas de todos los medios antes de devolver datos. */
-export async function readBackup(blob:Blob):Promise<{project:Project;files:Map<string,Blob>}> {
+export async function readBackup(blob:Blob):Promise<{project:Project;files:Map<string,Blob>;hashes:Map<string,string>}> {
   if(blob.size<MAGIC.length+4 || blob.size>MAX_BACKUP_BYTES)throw failure('archivo truncado o demasiado grande.');
   const prefix=new Uint8Array(await blob.slice(0,MAGIC.length+4).arrayBuffer());
   if(!MAGIC.every((v,i)=>prefix[i]===v))throw failure('formato no reconocido.');
@@ -42,17 +43,17 @@ export async function readBackup(blob:Blob):Promise<{project:Project;files:Map<s
   if(h.version!==1 || !projectValid(h.project) || !Array.isArray(h.entries) || h.entries.length!==h.project.assets.length)throw failure('manifiesto inválido.');
   // projectValid ya garantiza IDs únicos; indexar evita buscar en todos los recursos por entrada.
   const assetsById=new Map(h.project.assets.map(asset=>[asset.id,asset]));
-  const files=new Map<string,Blob>();let pos=prefix.length+size;
+  const files=new Map<string,Blob>(),hashes=new Map<string,string>();let pos=prefix.length+size;
   for(const entry of h.entries){
     if(!entry || typeof entry.id!=='string' || files.has(entry.id) || !assetsById.has(entry.id) || !Number.isSafeInteger(entry.size) || entry.size<0 || !/^[0-9a-f]{64}$/.test(entry.sha256) || entry.size>blob.size-pos)throw failure('índice de medios inválido.');
     const asset=assetsById.get(entry.id)!;
     if(asset.unlinked || (asset.sha256!==undefined && asset.sha256!==entry.sha256))throw failure(`la referencia de ${asset.name} no coincide con el archivo de la copia.`);
     const file=blob.slice(pos,pos+entry.size,asset.mime);pos+=entry.size;
     if(await digest(file)!==entry.sha256)throw failure(`el archivo ${asset.name} está dañado.`);
-    files.set(entry.id,file);
+    files.set(entry.id,file);hashes.set(entry.id,entry.sha256);
   }
   if(pos!==blob.size)throw failure('hay datos adicionales inesperados.');
-  return {project:h.project,files};
+  return {project:h.project,files,hashes};
 }
 
 /** Nuevos IDs evitan sobrescribir archivos del proyecto actual al restaurar. */

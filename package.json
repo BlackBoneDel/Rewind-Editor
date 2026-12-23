@@ -15,12 +15,14 @@
     "test:stress": "node tests/stress/long-export.mjs",
     "test:mutation:relink": "node scripts/mutation-relink.mjs",
     "test:stress:complex": "node tests/stress/complex-export.mjs",
+    "test:stress:sync": "node tests/stress/long-sync.mjs",
     "test:mutation:timeline": "node scripts/mutation-timeline-safety.mjs",
     "test:mutation:storage": "node scripts/mutation-storage.mjs",
     "test:mutation:export": "node scripts/mutation-export-e2e.mjs",
     "test:mutation:cache": "node scripts/mutation-cache-e2e.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.3.0",
     "@noble/hashes": "^1.8.0",
     "@vitejs/plugin-react": "^5.1.0",
     "@wasm-audio-decoders/ogg-vorbis": "0.1.20",

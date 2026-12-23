@@ -21,11 +21,11 @@ test('el video de prueba contiene fotogramas diferentes',async({page,browserName
   }finally{URL.revokeObjectURL(url);}
  });expect(different).toBeGreaterThan(5);
 });
-test('no importa el ejemplo si cambia el proyecto durante la descarga local',async({page})=>{
+for(const undo of [false,true])test(`no importa el ejemplo si cambia${undo?' y se deshace':''} el proyecto durante la descarga local`,async({page})=>{
  let start!:()=>void,release!:()=>void;const started=new Promise<void>(resolve=>start=resolve),hold=new Promise<void>(resolve=>release=resolve);
  await page.route('**/demo/movimiento.webm',async route=>{start();await hold;await route.continue();});
  await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');const button=page.getByRole('button',{name:'Cargar video de prueba incluido'});await button.click();await started;await expect(page.getByRole('button',{name:'Cargando video de prueba…'})).toBeDisabled();
- page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();release();
+ page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Vaciar proyecto actual'}).click();if(undo)await page.getByRole('button',{name:'Deshacer',exact:true}).click();release();
  await expect(page.getByRole('status')).toContainText('proyecto cambió');await expect(page.getByRole('button',{name:'Añadir movimiento.webm',exact:true})).toHaveCount(0);
 });
 test('informa si no se encuentra el video incluido',async({page})=>{

@@ -74,7 +74,7 @@ it('verifica el límite total antes de empaquetar el medio',async()=>{
   await expect(createBackup(demoProject(),new Map([['demo-coast',fake]]))).rejects.toThrow('256 MiB');
 });
 it('cuenta también la cabecera al verificar el límite total',async()=>{
-  const fake={size:MAX_BACKUP_BYTES,arrayBuffer:async()=>new ArrayBuffer(0)} as Blob;
+  const fake={size:MAX_BACKUP_BYTES,stream:()=>new Blob([]).stream()} as Blob;
   await expect(createBackup(demoProject(),new Map([['demo-coast',fake]]))).rejects.toThrow('256 MiB');
 });
 it('rechaza una cabecera que declara más bytes de los disponibles',async()=>{

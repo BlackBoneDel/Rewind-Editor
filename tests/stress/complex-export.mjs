@@ -5,10 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { resolve } from 'node:path';
 
-const seconds=Number(process.env.REWIND_COMPLEX_SECONDS??30),fps=30;
+const seconds=Number(process.env.REWIND_COMPLEX_SECONDS??30),fps=30,timeoutMs=Number(process.env.REWIND_COMPLEX_TIMEOUT_MS??600000);
+if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1000||timeoutMs>1800000)throw Error('Usa REWIND_COMPLEX_TIMEOUT_MS entre 1000 y 1800000.');
 if(!Number.isInteger(seconds)||seconds<3||seconds>120||seconds%3!==0)throw Error('Usa duración entera entre 3 y 120, múltiplo de 3.');
 const options=process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{};
-const browser=await chromium.launch(options),context=await browser.newContext({acceptDownloads:true});
+const browser=await chromium.launch(options),context=await browser.newContext({acceptDownloads:true});let progressTimer;
 try {
   const page=await context.newPage();page.setDefaultTimeout(15_000);
   await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
@@ -25,7 +26,9 @@ try {
   p.clips.push({id:'text',kind:'text',trackId:'text-1',start:0,duration:seconds,offset:0,name:'Título',text:'Rewind',x:0,y:0,scale:1,rotation:0,opacity:1,volume:1,color:'#ffffff',fontSize:54});
   await page.locator('input[accept^=".json"]').setInputFiles({name:'complex.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});await page.getByRole('status').getByText('Proyecto abierto',{exact:false}).waitFor();
   await page.getByRole('button',{name:'Exportar',exact:true}).click();const start=performance.now();
-  const [download]=await Promise.all([page.waitForEvent('download',{timeout:600_000}),page.getByRole('button',{name:'Exportar WebM'}).click()]);
+  if(process.env.REWIND_COMPLEX_REPORT==='1')progressTimer=setInterval(()=>{void (async()=>{try{const processing=await page.locator('.modal p').filter({hasText:'Procesando video'}).allTextContents(),notice=await page.locator('.modal-notice').allTextContents();console.log('Estado de exportación:',JSON.stringify({seconds:Math.round((performance.now()-start)/1000),processing,notice}));}catch(error){console.log('No se pudo consultar el estado:',String(error));}})();},30000);
+  let download;try{[download]=await Promise.all([page.waitForEvent('download',{timeout:timeoutMs}),page.getByRole('button',{name:'Exportar WebM'}).click()]);}catch(error){const modal=await page.locator('.modal').allTextContents().catch(()=>[]);throw new Error(`Exportación incompleta; estado ${JSON.stringify(modal)}; ${error}`);}
+  if(progressTimer){clearInterval(progressTimer);progressTimer=undefined;}
   const bytes=await readFile(await download.path()),input=new Input({source:new BlobSource(new Blob([bytes])),formats:ALL_FORMATS});
   let duration,frameCount,width,height;try{const track=await input.getPrimaryVideoTrack();if(!track||!await input.getPrimaryAudioTrack())throw Error('Falta una pista de salida');duration=await input.computeDuration();frameCount=(await track.computePacketStats()).packetCount;width=await track.getDisplayWidth();height=await track.getDisplayHeight();}finally{input.dispose();}
   if(Math.abs(duration-seconds)>1/fps+.01)throw Error(`Duración incorrecta: ${duration}`);
@@ -41,4 +44,4 @@ try {
   },{base64:bytes.toString('base64'),seconds});
   if(samples.frames.some(v=>!Number.isFinite(v)||v<10)||samples.rms.some(v=>!Number.isFinite(v)||v<.01)||samples.tones.some(pair=>pair.some(v=>!Number.isFinite(v)||v<.015)))throw Error(`Muestra inesperada: ${JSON.stringify(samples)}`);
   console.log(JSON.stringify({durationSeconds:duration,fps,resolution:`${width}x${height}`,videoClips:seconds/1.5,audioClips:seconds,textClips:1,frames:frameCount,bytes:bytes.length,samples,elapsedSeconds:Math.round((performance.now()-start)/1000)},null,2));
-}finally{await context.close();await browser.close();}
+}finally{if(progressTimer)clearInterval(progressTimer);await context.close();await browser.close();}
