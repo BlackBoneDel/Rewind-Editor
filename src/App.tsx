@@ -287,7 +287,7 @@ export default function App({projectId='legacy'}:{projectId?:string}){
     const original=projectRef.current,revision=editRevision.current,created=new Map<string,Blob>();setBackupBusy(true);let applied=false;
     const stillWritable=()=>readyRef.current&&writerRef.current!=='readonly'&&writerRef.current!=='checking'&&projectRef.current===original&&editRevision.current===revision;
     try{
-      const parsed=await readBackup(file);const verifiedAssets:Asset[]=[];for(const asset of parsed.project.assets)verifiedAssets.push({...asset,sha256:await fingerprint(parsed.files.get(asset.id)!),unlinked:false});
+      const parsed=await readBackup(file);const verifiedAssets:Asset[]=[];for(const asset of parsed.project.assets){const sha256=parsed.hashes.get(asset.id);if(!sha256)throw new Error('Falta una huella verificada en la copia.');verifiedAssets.push({...asset,sha256,unlinked:false});}
       if(!stillWritable())throw new Error('El proyecto cambió durante la restauración; inténtalo de nuevo.');
       const verifiedProject={...parsed.project,assets:verifiedAssets};const restored=rekeyBackup(verifiedProject,parsed.files,uid,new Set([...original.assets.map(asset=>asset.id),...fileCache.current.keys()]));
       for(const [id,blob] of restored.files){await saveAsset(id,blob);created.set(id,blob);if(!stillWritable())throw new Error('El proyecto cambió durante la restauración; inténtalo de nuevo.');}
