@@ -1,4 +1,5 @@
 import { loadMediaMetadata } from './media-metadata';
+import { decodeImage } from './decode-image';
 import { fingerprint } from './fingerprint';
 import { withDeadline } from './deadline';
 import { uid, type Asset, type MediaKind } from '../core/project';
@@ -16,7 +17,7 @@ export async function inspectFile(file: File): Promise<Asset> {
   if (!kind) throw new Error(`Formato no reconocido: ${file.name}`);
   const id = uid();
   if (kind === 'image') {
-    const bitmap = await createImageBitmap(file);
+    const bitmap = await decodeImage(file,new AbortController().signal);
     try {
       return { id, name:file.name, kind, duration:8, mime:file.type, size:file.size, sha256:await fingerprint(file), width:bitmap.width, height:bitmap.height };
     } finally { bitmap.close(); }
