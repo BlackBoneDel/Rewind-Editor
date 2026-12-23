@@ -59,6 +59,7 @@ jobs:
       matrix:
         include:
           - { file: tests/e2e/webkit-audio-diagnostic.spec.ts, label: audio-independiente }
+          - { file: tests/e2e/audio-formats.spec.ts, label: audio-formatos }
           - { file: tests/e2e/webkit-codec-diagnostic.spec.ts, label: codecs }
           - { file: tests/e2e/webkit-decoder-diagnostic.spec.ts, label: decodificador }
           - { file: tests/e2e/webkit-vorbis-timeout.spec.ts, label: timeout-vorbis }
