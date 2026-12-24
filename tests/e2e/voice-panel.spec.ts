@@ -1,0 +1,10 @@
+import {expect,test} from '@playwright/test';
+import {open} from 'node:fs/promises';
+function wav(){const b=Buffer.alloc(3244);b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(3200,40);return b;}
+test('voz local rechaza modelos incorrectos sin modificar el proyecto ni salir a la red',async({page},testInfo)=>{
+ test.setTimeout(90000);
+ await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');await page.getByRole('button',{name:'Asistente',exact:true}).click();await page.getByText('Transcribir una grabación local (experimental)').click();
+ const external:string[]=[];page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:5174/')&&!r.url().startsWith('blob:'))external.push(r.url());});
+ await page.getByLabel('Modelo local Whisper base q5_1').setInputFiles({name:'modelo.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(100)});await page.getByLabel('Grabación WAV local').setInputFiles({name:'audio.wav',mimeType:'audio/wav',buffer:wav()});await page.getByRole('button',{name:'Transcribir grabación'}).click();await expect(page.getByText('Selecciona el modelo Whisper base q5_1 de 59.707.625 bytes.')).toBeVisible();
+ const fake=testInfo.outputPath('imitacion.bin');const file=await open(fake,'w');try{await file.truncate(59_707_625);}finally{await file.close();}await page.getByLabel('Modelo local Whisper base q5_1').setInputFiles(fake);await page.getByRole('button',{name:'Transcribir grabación'}).click();await page.getByRole('button',{name:'Cancelar transcripción'}).click();await expect(page.getByText('Transcripción cancelada.')).toBeVisible();await page.getByRole('button',{name:'Transcribir grabación'}).click();await expect(page.getByText('El modelo no coincide con la huella conocida de Whisper base q5_1.')).toBeVisible({timeout:30000});await expect(page.locator('.timeline-clip.image')).toHaveCount(1);expect(external).toEqual([]);
+});
