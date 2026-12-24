@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {VoicePanel} from './VoicePanel';
 import {formatTime, type Project} from './core/project';
 import {parseAssistantCommand, type AssistantProposal} from './core/assistant-actions';
 
@@ -20,11 +21,12 @@ export function AssistantLab({project,selected,time,revision,disabled,onApply}:P
   setMessage(onApply(proposal));setProposal(null);
  };
  return <div className="library-body assistant-lab"><div className="section-title"><div><h3>Laboratorio de asistente</h3><p>Prototipo local por reglas, no es IA.</p></div></div>
-  <p>Solo reconoce tres órdenes exactas. No escucha, ve, aprende ni envía datos. Nada se cambia sin tu confirmación.</p>
+  <p>Solo reconoce tres órdenes exactas. No analiza imágenes ni aprende. Nada se cambia sin tu confirmación.</p>
   <ul><li>dividir clip</li><li>cerrar hueco</li><li>añadir marcador</li></ul>
   <label htmlFor="assistant-command">Orden</label><input id="assistant-command" value={command} maxLength={120} onChange={e=>{setCommand(e.target.value);setProposal(null);setMessage('');}} placeholder="dividir clip"/>
   <button type="button" className="secondary-button" disabled={disabled} onClick={prepare}>Preparar propuesta</button>
   {proposal&&<div className="assistant-proposal"><strong>Propuesta sin aplicar</strong>{!stale&&<p>{proposal.action==='split'?`Dividir ${clip?.name??'el clip'} en ${formatTime(proposal.time,project.fps)}.`:proposal.action==='close-gap'?`Cerrar el hueco anterior de ${clip?.name??'el clip'}. Solo se desplaza esta pista y puede cambiar la sincronización.`:`Añadir marcador en ${formatTime(proposal.time,project.fps)}.`}</p>}{stale?<p>La selección, el cabezal o el proyecto cambiaron. Prepara otra propuesta.</p>:<button type="button" className="secondary-button" disabled={disabled} onClick={confirm}>Confirmar propuesta</button>}<button type="button" className="secondary-button" onClick={()=>{setProposal(null);setMessage('Propuesta descartada.');}}>Descartar propuesta</button></div>}
   {message&&<p role="status">{message}</p>}
+  <VoicePanel disabled={disabled} onUse={text=>{setCommand(text.slice(0,120));setProposal(null);setMessage('Texto copiado; revísalo antes de preparar la propuesta.');}}/>
  </div>;
 }
