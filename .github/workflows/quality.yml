@@ -58,6 +58,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { file: tests/e2e/voice-capture.spec.ts, label: voz }
           - { file: tests/e2e/webkit-audio-diagnostic.spec.ts, label: audio-independiente }
           - { file: tests/e2e/audio-formats.spec.ts, label: audio-formatos }
           - { file: tests/e2e/webkit-codec-diagnostic.spec.ts, label: codecs }
