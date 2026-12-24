@@ -4,7 +4,7 @@ import {formatTime, type Project} from './core/project';
 import {parseAssistantCommand, type AssistantProposal} from './core/assistant-actions';
 
 type Props={project:Project;selected:string|null;time:number;revision:number;disabled:boolean;onApply:(proposal:AssistantProposal)=>string};
-/** Laboratorio local por reglas: jamás activa micrófono, cámara o un modelo. */
+/** El analizador de órdenes usa reglas; la voz es una opción separada y explícita. */
 export function AssistantLab({project,selected,time,revision,disabled,onApply}:Props){
  const [command,setCommand]=useState(''),[proposal,setProposal]=useState<AssistantProposal|null>(null),[message,setMessage]=useState('');
  const clip=project.clips.find(c=>c.id===selected);

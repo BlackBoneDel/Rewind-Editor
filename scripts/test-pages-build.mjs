@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 
 const base=process.env.REWIND_PAGES_BASE??'/Rewind-Editor/';
 if(!/^\/[A-Za-z0-9_.-]+\/$/.test(base))throw Error('Ruta de prueba inválida');
-const server=await preview({configFile:false,base,build:{outDir:resolve(process.env.REWIND_PAGES_DIST??'dist')},preview:{host:'0.0.0.0',port:0}});
+const server=await preview({configFile:false,base,build:{outDir:resolve(process.env.REWIND_PAGES_DIST??'dist')},preview:{host:'0.0.0.0',port:0,allowedHosts:true}});
 let browser;
 try {
  const addr=server.httpServer.address();if(!addr||typeof addr==='string')throw Error('No se pudo iniciar la vista de prueba');
