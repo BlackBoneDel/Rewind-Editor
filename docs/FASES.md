@@ -21,3 +21,5 @@ Implementados incrementos de edición, formatos y herramientas de interfaz (incl
 ## Fase 4 — IA local e interoperabilidad: experimental, no cerrada
 
 Hay una primera integración experimental y acotada de segmentación de personas en imágenes, con pruebas puntuales en Chromium y primera ejecución offline; no es segmentación general ni de vídeo. Fuentes, licencias, telemetría bloqueada, límites y pruebas pendientes se detallan en [INVESTIGACION-IA-LOCAL.md](INVESTIGACION-IA-LOCAL.md). Hay también una inspección superficial y de solo lectura de determinados marcadores JSON de Concat, sin importar ni validar proyectos ([alcance](INTEROPERABILIDAD-CONCAT.md)). Falta verificar más navegadores y casos reales, y evaluar interoperabilidad y comparación con Concat. El resto de esta fase no está implementado.
+
+El [laboratorio de asistente](EXPERIMENTO-ASISTENTE.md) es una beta limitada por reglas con confirmación y deshacer; no contiene un modelo multimodal. El documento compara candidatos y describe los pasos pendientes de entrenamiento, privacidad y evaluación.
