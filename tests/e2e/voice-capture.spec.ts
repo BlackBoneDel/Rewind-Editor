@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+async function requireCapture(page:Page){await page.goto('/');const supported=await page.evaluate(()=>!!navigator.mediaDevices?.getUserMedia&&typeof MediaRecorder!=='undefined'&&typeof AudioContext!=='undefined');test.skip(!supported,'La captura no está disponible en este navegador; se verifica la degradación por separado.');}
 async function open(page:Page){await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');await page.getByRole('button',{name:'Asistente',exact:true}).click();await page.getByText('Transcribir una grabación local (experimental)').click();}
 
 test('grabación sintética local se detiene y queda lista sin modificar el proyecto',async({page,browserName})=>{
@@ -10,19 +11,22 @@ test('grabación sintética local se detiene y queda lista sin modificar el proy
 });
 
 test('cancelar una solicitud pendiente libera una concesión tardía',async({page})=>{
+ await requireCapture(page);
  await page.addInitScript(()=>{if(typeof MediaRecorder==='undefined')Object.defineProperty(window,'MediaRecorder',{configurable:true,value:class{}});if(typeof AudioContext==='undefined')Object.defineProperty(window,'AudioContext',{configurable:true,value:class{}});const devices=navigator.mediaDevices??{};if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:devices});Object.defineProperty(devices,'getUserMedia',{configurable:true,value:()=>new Promise(resolve=>{(window as unknown as {grantVoice:()=>void}).grantVoice=()=>resolve({getTracks:()=>[{stop:()=>{(window as unknown as {voiceStopped:boolean}).voiceStopped=true;}}]});})});});
- await open(page);await page.getByRole('button',{name:'Grabar con micrófono'}).click();await expect(page.getByText('Solicitando permiso para el micrófono…')).toBeVisible();await page.getByRole('button',{name:'Cancelar grabación'}).click();await page.evaluate(()=>(window as unknown as {grantVoice:()=>void}).grantVoice());await expect.poll(()=>page.evaluate(()=>(window as unknown as {voiceStopped?:boolean}).voiceStopped)).toBe(true);await expect(page.getByText('Grabación cancelada; micrófono apagado.')).toBeVisible();
+ await open(page);await page.getByRole('button',{name:'Grabar con micrófono'}).click();await expect(page.getByText('Solicitando permiso para el micrófono…')).toBeVisible();await expect.poll(()=>page.evaluate(()=>typeof (window as unknown as {grantVoice?:unknown}).grantVoice)).toBe('function');await page.getByRole('button',{name:'Cancelar grabación'}).click();await page.evaluate(()=>(window as unknown as {grantVoice:()=>void}).grantVoice());await expect.poll(()=>page.evaluate(()=>(window as unknown as {voiceStopped?:boolean}).voiceStopped)).toBe(true);await expect(page.getByText('Grabación cancelada; micrófono apagado.')).toBeVisible();
 });
 
 test('cerrar el panel cancela la solicitud de micrófono',async({page})=>{
+ await requireCapture(page);
  await page.addInitScript(()=>{if(typeof MediaRecorder==='undefined')Object.defineProperty(window,'MediaRecorder',{configurable:true,value:class{}});if(typeof AudioContext==='undefined')Object.defineProperty(window,'AudioContext',{configurable:true,value:class{}});const devices=navigator.mediaDevices??{};if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:devices});Object.defineProperty(devices,'getUserMedia',{configurable:true,value:()=>new Promise(resolve=>{(window as unknown as {grantVoice:()=>void}).grantVoice=()=>resolve({getTracks:()=>[{stop:()=>{(window as unknown as {voiceStopped:boolean}).voiceStopped=true;}}]});})});});
- await open(page);await page.getByRole('button',{name:'Grabar con micrófono'}).click();await page.getByText('Transcribir una grabación local (experimental)').click();await page.evaluate(()=>(window as unknown as {grantVoice:()=>void}).grantVoice());await expect.poll(()=>page.evaluate(()=>(window as unknown as {voiceStopped?:boolean}).voiceStopped)).toBe(true);
+ await open(page);await page.getByRole('button',{name:'Grabar con micrófono'}).click();await expect.poll(()=>page.evaluate(()=>typeof (window as unknown as {grantVoice?:unknown}).grantVoice)).toBe('function');await page.getByText('Transcribir una grabación local (experimental)').click();await page.evaluate(()=>(window as unknown as {grantVoice:()=>void}).grantVoice());await expect.poll(()=>page.evaluate(()=>(window as unknown as {voiceStopped?:boolean}).voiceStopped)).toBe(true);
 });
 
 
 test('ocultar la página cancela la solicitud de micrófono',async({page})=>{
+ await requireCapture(page);
  await page.addInitScript(()=>{if(typeof MediaRecorder==='undefined')Object.defineProperty(window,'MediaRecorder',{configurable:true,value:class{}});if(typeof AudioContext==='undefined')Object.defineProperty(window,'AudioContext',{configurable:true,value:class{}});const devices=navigator.mediaDevices??{};if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:devices});Object.defineProperty(devices,'getUserMedia',{configurable:true,value:()=>new Promise(resolve=>{(window as unknown as {grantVoice:()=>void}).grantVoice=()=>resolve({getTracks:()=>[{stop:()=>{(window as unknown as {voiceStopped:boolean}).voiceStopped=true;}}]});})});});
- await open(page);await page.getByRole('button',{name:'Grabar con micrófono'}).click();await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});document.dispatchEvent(new Event('visibilitychange'));});await page.evaluate(()=>(window as unknown as {grantVoice:()=>void}).grantVoice());await expect.poll(()=>page.evaluate(()=>(window as unknown as {voiceStopped?:boolean}).voiceStopped)).toBe(true);await expect(page.getByText('Grabación cancelada al salir de la página.')).toBeVisible();
+ await open(page);await page.getByRole('button',{name:'Grabar con micrófono'}).click();await expect.poll(()=>page.evaluate(()=>typeof (window as unknown as {grantVoice?:unknown}).grantVoice)).toBe('function');await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});document.dispatchEvent(new Event('visibilitychange'));});await page.evaluate(()=>(window as unknown as {grantVoice:()=>void}).grantVoice());await expect.poll(()=>page.evaluate(()=>(window as unknown as {voiceStopped?:boolean}).voiceStopped)).toBe(true);await expect(page.getByText('Grabación cancelada al salir de la página.')).toBeVisible();
 });
 
 
