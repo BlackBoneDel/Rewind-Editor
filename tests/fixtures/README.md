@@ -81,7 +81,7 @@ ffmpeg -y -i tests/fixtures/proxy-av.mp4 -map 0:v -map 0:a -map 0:a -c copy test
 ffmpeg -y -i tests/fixtures/proxy-av.mp4 -itsoffset 0.5 -i tests/fixtures/proxy-av.mp4 -map 0:v -map 1:a -c copy tests/fixtures/proxy-delayed-audio.mp4
 ```
 
-- `proxy-long.mp4`: 12 s sintéticos a 960×540 y 12 fps con dos eventos simultáneos (destello y tono mono) cerca de los segundos 3 y 9. `proxy-limit.webm` y `proxy-too-long.webm`: negro silencioso a 960×540 y 6 fps, de 20 y 20,5 s, para comprobar el límite de duración. Son patrones simples, no representan material de producción.
+- `proxy-long.mp4`: 12 s sintéticos a 960×540 y 12 fps con dos eventos simultáneos (destello y tono mono) cerca de los segundos 3 y 9. `proxy-limit.webm` y `proxy-too-long.webm`: negro silencioso a 960×540 y 6 fps, de 20 y 20,5 s, para comprobar los límites anteriores. Son patrones simples, no representan material de producción.
 
 ```sh
 ffmpeg -y -f lavfi -i "color=c=black:s=960x540:r=12:d=12,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='between(t,3,3.25)+between(t,9,9.25)'" -f lavfi -i "aevalsrc='if(between(t,3,3.25)+between(t,9,9.25),0.6*sin(2*PI*1000*t),0)':s=48000:d=12" -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest tests/fixtures/proxy-long.mp4
@@ -93,4 +93,12 @@ ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=6:d=20.5' -c:v libvpx -b:v 100k
 
 ```sh
 ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=12:d=3' -f lavfi -i 'sine=frequency=440:sample_rate=48000:duration=3' -af "aselect='not(between(t,1,1.5))'" -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -b:a 96k -shortest tests/fixtures/proxy-gap.mp4
+```
+
+- `proxy-minute.mp4`: 60 s H.264/AAC sintéticos, 960×540 a 6 fps, con destellos y tono mono en 10 y 50 s. `proxy-over-minute.webm`: 60,5 s de negro, comprueba el rechazo por duración. `proxy-over-frames.webm`: 20,1 s a 30 fps, comprueba el rechazo por superar 600 fotogramas.
+
+```sh
+ffmpeg -y -f lavfi -i "color=c=black:s=960x540:r=6:d=60,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='between(t,10,10.4)+between(t,50,50.4)'" -f lavfi -i "aevalsrc='if(between(t,10,10.4)+between(t,50,50.4),0.6*sin(2*PI*1000*t),0)':s=48000:d=60" -c:v libx264 -preset ultrafast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 48k -shortest tests/fixtures/proxy-minute.mp4
+ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=6:d=60.5' -c:v libvpx -b:v 60k -an tests/fixtures/proxy-over-minute.webm
+ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=30:d=20.1' -c:v libvpx -b:v 60k -an tests/fixtures/proxy-over-frames.webm
 ```
