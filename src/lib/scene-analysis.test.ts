@@ -1,0 +1,14 @@
+import {afterEach,describe,expect,it,vi} from 'vitest';
+import {analyzeVideoScenes} from './scene-analysis';
+class MockWorker{
+ static current:MockWorker;onmessage:((e:{data:unknown})=>void)|null=null;onerror:(()=>void)|null=null;onmessageerror:(()=>void)|null=null;postMessage=vi.fn();terminate=vi.fn();constructor(){MockWorker.current=this;}send(data:unknown){this.onmessage?.({data});}
+}
+const blob=()=>new Blob(['video'],{type:'video/webm'});
+afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
+describe('análisis visual en worker',()=>{
+ it('filtra entradas inválidas antes de crear el worker',async()=>{const factory=vi.fn();vi.stubGlobal('Worker',factory);for(const [input,offset,duration] of [[new Blob(),0,2],[blob(),-1,2],[blob(),0,.5],[blob(),0,61],[blob(),Infinity,1]] as [Blob,number,number][])await expect(analyzeVideoScenes(input,offset,duration,new AbortController().signal)).rejects.toThrow();expect(factory).not.toHaveBeenCalled();});
+ it('devuelve datos validados y termina el worker',async()=>{vi.stubGlobal('Worker',MockWorker);const promise=analyzeVideoScenes(blob(),2,3,new AbortController().signal);const w=MockWorker.current;expect(w.postMessage).toHaveBeenCalled();w.send({candidates:[{time:.5,score:.4},{time:2,score:1}]});await expect(promise).resolves.toEqual([{time:.5,score:.4},{time:2,score:1}]);expect(w.terminate).toHaveBeenCalledOnce();});
+ it.each([{candidates:null},{candidates:[{time:0,score:.5}]},{candidates:[{time:3,score:.5}]},{candidates:[{time:1,score:NaN}]},{candidates:[{time:1,score:.1}]},{candidates:[{time:2,score:.5},{time:1,score:.6}]},{candidates:Array(61).fill({time:1,score:.5})}])('rechaza resultado inválido %#',async data=>{vi.stubGlobal('Worker',MockWorker);const promise=analyzeVideoScenes(blob(),0,3,new AbortController().signal);const w=MockWorker.current;w.send(data);await expect(promise).rejects.toThrow('resultado visual');expect(w.terminate).toHaveBeenCalledOnce();});
+ it('cancela el worker e ignora respuestas tardías',async()=>{vi.stubGlobal('Worker',MockWorker);const controller=new AbortController(),promise=analyzeVideoScenes(blob(),0,3,controller.signal),w=MockWorker.current;controller.abort();await expect(promise).rejects.toMatchObject({name:'AbortError'});w.send({candidates:[]});expect(w.terminate).toHaveBeenCalledOnce();});
+ it('limita el tiempo de procesamiento',async()=>{vi.stubGlobal('Worker',MockWorker);let expire:()=>void=()=>{};const real=setTimeout;const timer=vi.spyOn(globalThis,'setTimeout').mockImplementation(((fn:TimerHandler,ms?:number,...args:unknown[])=>{if(ms===120_000)expire=fn as ()=>void;return real(fn,ms,...args);}) as typeof setTimeout);const promise=analyzeVideoScenes(blob(),0,3,new AbortController().signal),w=MockWorker.current;expire();await expect(promise).rejects.toThrow('tardó demasiado');expect(w.terminate).toHaveBeenCalledOnce();timer.mockRestore();});
+});

@@ -102,3 +102,9 @@ ffmpeg -y -f lavfi -i "color=c=black:s=960x540:r=6:d=60,drawbox=x=0:y=0:w=iw:h=i
 ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=6:d=60.5' -c:v libvpx -b:v 60k -an tests/fixtures/proxy-over-minute.webm
 ffmpeg -y -f lavfi -i 'color=c=black:s=960x540:r=30:d=20.1' -c:v libvpx -b:v 60k -an tests/fixtures/proxy-over-frames.webm
 ```
+
+- `scene-flash.webm`: vídeo VP8 sintético negro durante cuatro segundos con pantalla blanca entre los segundos 1 y 2. Comprueba sugerencias aproximadas por comparación de fotogramas; no valida detección de escenas reales.
+
+```sh
+ffmpeg -y -f lavfi -i "color=c=black:s=320x180:r=10:d=4,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='gte(t,1)*lt(t,2)'" -an -c:v libvpx -deadline realtime -cpu-used 6 -b:v 100k tests/fixtures/scene-flash.webm
+```

@@ -20,6 +20,10 @@ npm run preview -- --port 4173
 
 Abre `http://localhost:4173/` en un navegador compatible y espera el aviso «Aplicación preparada para abrir sin conexión» en la biblioteca. Después puedes cerrar el servidor y volver a abrir **esa misma dirección y origen**: la interfaz, el exportador y los medios de ejemplo se sirven desde la caché local. La primera preparación requiere servir los archivos localmente; abrir `index.html` directamente con `file://` no está soportado. El navegador puede desactivar o borrar la caché; si ocurre, repite la preparación. Las actualizaciones se activan cuando se cierran las pestañas de la versión anterior. La caché de interfaz no almacena proyectos ni medios del usuario: estos siguen en IndexedDB/OPFS y están sujetos a sus límites y posibles borrados. No se requiere un servidor remoto ni se suben medios.
 
+## Análisis visual experimental
+
+En **Asistente**, selecciona un clip de vídeo y abre **Buscar cambios visuales** para revisar posibles cambios. Compara dos muestras por segundo y permite mover el cabezal; no detecta significado ni modifica el proyecto. Admite clips de 1–60 s, archivos de hasta 20 MiB y vídeo de hasta 8,3 megapíxeles. Movimientos, destellos y cortes entre muestras pueden dar falsos resultados; revisa cada punto. Consulta [método y límites](docs/EXPERIMENTO-ASISTENTE.md).
+
 ## Voz local experimental
 
 En **Asistente** puedes elegir un WAV compatible o pulsar **Grabar con micrófono** y conceder permiso para una grabación de hasta 15 segundos. La captura se detiene o cancela desde el panel; también se interrumpe al ocultar la página. El audio queda temporalmente en memoria. Para transcribir se necesita aportar el modelo compatible, que no viene incluido; consulta [origen, límites y pruebas](docs/EXPERIMENTO-ASISTENTE.md). La transcripción puede ser incorrecta, debe revisarse y no ejecuta ediciones automáticamente. No es escucha continua ni un asistente multimodal.
@@ -62,7 +66,7 @@ npm run test:stress
 REWIND_COMPLEX_SECONDS=60 REWIND_COMPLEX_REPORT=1 REWIND_COMPLEX_TIMEOUT_MS=900000 npm run test:stress:complex
 ```
 
-La revisión manual incremental, sus riesgos y el primer avance de fase 3 están en [`docs/AUDITORIA-MANUAL.md`](docs/AUDITORIA-MANUAL.md).
+La revisión manual incremental, sus riesgos y el primer avance de fase 3 están en [`docs/AUDITORIA-MANUAL.md`](docs/AUDITORIA-MANUAL.md). Para registrar pruebas en dispositivos físicos, consulta la [guía de pruebas reales](docs/PRUEBAS-REALES.md); aún hay ingeniería pendiente además de esas pruebas.
 
 La matriz de CI de `.github/workflows/quality.yml` está preparada para Node en Linux, Windows y macOS, y Chromium, Firefox y WebKit en Linux; **su configuración no implica que se hayan ejecutado esos trabajos**. Para seleccionar un motor local, instala el navegador Playwright y establece `REWIND_BROWSER` a `chromium`, `firefox` o `webkit`.
 
