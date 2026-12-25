@@ -27,3 +27,8 @@ test('el panel no envía órdenes y es accesible en su alcance comprobado',async
  await page.getByLabel('Orden').fill('texto privado de ejemplo');await page.getByRole('button',{name:'Preparar propuesta'}).click();await expect(page.getByText('Orden no reconocida.',{exact:false})).toBeVisible();
  const audit=await new AxeBuilder({page}).include('.assistant-lab').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(audit.violations.filter(v=>v.impact==='serious'||v.impact==='critical')).toEqual([]);expect(requests).toEqual([]);
 });
+
+test('acepta una frase de voz concreta sin aceptar órdenes combinadas',async({page})=>{
+ await open(page);const input=page.getByLabel('Orden');await input.fill('Divide el clip y añade un marcador.');await page.getByRole('button',{name:'Preparar propuesta'}).click();await expect(page.getByText('Orden no reconocida.',{exact:false})).toBeVisible();await expect(page.locator('.timeline-clip.image')).toHaveCount(1);
+ await page.locator('.ruler').click({position:{x:140,y:10}});await input.fill('¡Divide el clip!');await page.getByRole('button',{name:'Preparar propuesta'}).click();await expect(page.getByText('Propuesta sin aplicar')).toBeVisible();await expect(page.locator('.timeline-clip.image')).toHaveCount(1);await page.getByRole('button',{name:'Confirmar propuesta'}).click();await expect(page.locator('.timeline-clip.image')).toHaveCount(2);
+});
