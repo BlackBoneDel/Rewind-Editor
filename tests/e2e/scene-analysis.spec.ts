@@ -19,3 +19,22 @@ test('respeta el desplazamiento de origen en un clip recortado',async({page,brow
  const result=await page.evaluate(async()=>{const url='/src/lib/scene-analysis.ts';const {analyzeVideoScenes}=await import(/* @vite-ignore */ url);const blob=await(await fetch('/tests/fixtures/scene-flash.webm')).blob();return {trimmed:await analyzeVideoScenes(blob,.5,2,new AbortController().signal),still:await analyzeVideoScenes(blob,2.5,1,new AbortController().signal)};});
  expect(result.trimmed.map((r:{time:number})=>r.time)).toEqual([.5,1.5]);expect(result.still).toEqual([]);
 });
+
+test('añade solo puntos seleccionados tras confirmar y deshace el lote',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','La decodificación real en worker se comprueba en Chromium.');test.setTimeout(150000);await setup(page);
+ await page.getByRole('button',{name:'Analizar cambios visuales'}).click();await expect(page.getByText('2 puntos para revisar:')).toBeVisible({timeout:120000});
+ const first=page.getByRole('checkbox',{name:'Seleccionar cambio en 00:00:01:00'}),second=page.getByRole('checkbox',{name:'Seleccionar cambio en 00:00:02:00'}),markers=page.getByLabel('Seleccionar marcador').locator('option');
+ await expect(first).not.toBeChecked();await expect(second).not.toBeChecked();await first.check();await second.check();await expect(markers).toHaveCount(1);
+ await page.getByRole('button',{name:'Preparar 2 marcadores'}).click();await expect(markers).toHaveCount(1);const audit=await new AxeBuilder({page}).include('.scene-lab').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(audit.violations.filter(v=>v.impact==='serious'||v.impact==='critical')).toEqual([]);await page.getByRole('button',{name:'Descartar marcadores visuales'}).click();await expect(markers).toHaveCount(1);
+ await page.getByRole('button',{name:'Preparar 2 marcadores'}).click();await page.getByRole('button',{name:'Confirmar marcadores visuales'}).click();await expect(markers).toHaveCount(3);await expect(page.locator('.timeline-clip.video')).toHaveCount(1);
+ await page.getByRole('button',{name:'Deshacer',exact:true}).click();await expect(markers).toHaveCount(1);await page.getByRole('button',{name:'Rehacer',exact:true}).click();await expect(markers).toHaveCount(3);await expect(page.locator('.saved')).toContainText('Guardado');await page.reload();await expect(markers).toHaveCount(3);
+});
+test('no añade duplicados y descarta preparación al cambiar selección o proyecto',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','La decodificación real en worker se comprueba en Chromium.');test.setTimeout(150000);await setup(page);
+ await page.getByRole('button',{name:'Analizar cambios visuales'}).click();await expect(page.getByText('2 puntos para revisar:')).toBeVisible({timeout:120000});
+ await page.getByRole('button',{name:'Ir a 00:00:01:00'}).click();await page.getByRole('button',{name:'Añadir marcador en el cabezal'}).click();
+ await page.getByRole('button',{name:'Analizar cambios visuales'}).click();await expect(page.getByText('2 puntos para revisar:')).toBeVisible({timeout:120000});
+ const first=page.getByRole('checkbox',{name:'Seleccionar cambio en 00:00:01:00'}),second=page.getByRole('checkbox',{name:'Seleccionar cambio en 00:00:02:00'});
+ await first.check();await expect(page.getByText('Los puntos seleccionados ya tienen marcadores.')).toBeVisible();await second.check();await page.getByRole('button',{name:'Preparar 1 marcador'}).click();await second.uncheck();await expect(page.getByRole('button',{name:'Confirmar marcadores visuales'})).toHaveCount(0);
+ await second.check();await page.getByRole('button',{name:'Preparar 1 marcador'}).click();await page.getByLabel('Nombre del proyecto').fill('Proyecto cambiado');await expect(page.getByRole('button',{name:'Confirmar marcadores visuales'})).toHaveCount(0);await expect(page.getByLabel('Seleccionar marcador').locator('option')).toHaveCount(2);
+});

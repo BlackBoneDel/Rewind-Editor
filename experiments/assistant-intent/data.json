@@ -1,0 +1,722 @@
+[
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "divide el clip"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "divide este vídeo"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "divide el vídeo seleccionado"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "divide en el cabezal"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "separa el clip aquí"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "separa el vídeo en dos"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "corta el clip"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "corta este vídeo"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "corta en el cabezal"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "parte el clip"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "parte este vídeo"
+  },
+  {
+    "split": "train",
+    "family": "split-imperative",
+    "label": "split",
+    "text": "divide la toma seleccionada"
+  },
+  {
+    "split": "train",
+    "family": "split-infinitive",
+    "label": "split",
+    "text": "dividir clip"
+  },
+  {
+    "split": "train",
+    "family": "split-infinitive",
+    "label": "split",
+    "text": "dividir el vídeo"
+  },
+  {
+    "split": "train",
+    "family": "split-infinitive",
+    "label": "split",
+    "text": "separar el clip"
+  },
+  {
+    "split": "train",
+    "family": "split-infinitive",
+    "label": "split",
+    "text": "cortar el vídeo"
+  },
+  {
+    "split": "train",
+    "family": "split-infinitive",
+    "label": "split",
+    "text": "partir el clip"
+  },
+  {
+    "split": "train",
+    "family": "split-infinitive",
+    "label": "split",
+    "text": "dividir la toma"
+  },
+  {
+    "split": "train",
+    "family": "split-infinitive",
+    "label": "split",
+    "text": "cortar toma"
+  },
+  {
+    "split": "train",
+    "family": "split-infinitive",
+    "label": "split",
+    "text": "separar en dos"
+  },
+  {
+    "split": "train",
+    "family": "gap-imperative",
+    "label": "close-gap",
+    "text": "cierra el hueco"
+  },
+  {
+    "split": "train",
+    "family": "gap-imperative",
+    "label": "close-gap",
+    "text": "cierra el hueco anterior"
+  },
+  {
+    "split": "train",
+    "family": "gap-imperative",
+    "label": "close-gap",
+    "text": "elimina el espacio anterior"
+  },
+  {
+    "split": "train",
+    "family": "gap-imperative",
+    "label": "close-gap",
+    "text": "quita el hueco"
+  },
+  {
+    "split": "train",
+    "family": "gap-imperative",
+    "label": "close-gap",
+    "text": "junta los clips"
+  },
+  {
+    "split": "train",
+    "family": "gap-imperative",
+    "label": "close-gap",
+    "text": "une los clips de la pista"
+  },
+  {
+    "split": "train",
+    "family": "gap-imperative",
+    "label": "close-gap",
+    "text": "mueve el clip para cerrar el espacio"
+  },
+  {
+    "split": "train",
+    "family": "gap-imperative",
+    "label": "close-gap",
+    "text": "compacta el espacio anterior"
+  },
+  {
+    "split": "train",
+    "family": "gap-infinitive",
+    "label": "close-gap",
+    "text": "cerrar hueco"
+  },
+  {
+    "split": "train",
+    "family": "gap-infinitive",
+    "label": "close-gap",
+    "text": "cerrar espacio anterior"
+  },
+  {
+    "split": "train",
+    "family": "gap-infinitive",
+    "label": "close-gap",
+    "text": "quitar el hueco"
+  },
+  {
+    "split": "train",
+    "family": "gap-infinitive",
+    "label": "close-gap",
+    "text": "eliminar hueco anterior"
+  },
+  {
+    "split": "train",
+    "family": "gap-infinitive",
+    "label": "close-gap",
+    "text": "juntar clips"
+  },
+  {
+    "split": "train",
+    "family": "gap-infinitive",
+    "label": "close-gap",
+    "text": "compactar el hueco"
+  },
+  {
+    "split": "train",
+    "family": "gap-infinitive",
+    "label": "close-gap",
+    "text": "cerrar el espacio de la pista"
+  },
+  {
+    "split": "train",
+    "family": "gap-infinitive",
+    "label": "close-gap",
+    "text": "unir los clips"
+  },
+  {
+    "split": "train",
+    "family": "marker-imperative",
+    "label": "marker",
+    "text": "añade un marcador"
+  },
+  {
+    "split": "train",
+    "family": "marker-imperative",
+    "label": "marker",
+    "text": "pon un marcador"
+  },
+  {
+    "split": "train",
+    "family": "marker-imperative",
+    "label": "marker",
+    "text": "crea un marcador"
+  },
+  {
+    "split": "train",
+    "family": "marker-imperative",
+    "label": "marker",
+    "text": "marca este instante"
+  },
+  {
+    "split": "train",
+    "family": "marker-imperative",
+    "label": "marker",
+    "text": "agrega una marca"
+  },
+  {
+    "split": "train",
+    "family": "marker-imperative",
+    "label": "marker",
+    "text": "pon una marca en el cabezal"
+  },
+  {
+    "split": "train",
+    "family": "marker-imperative",
+    "label": "marker",
+    "text": "añade marcador al tiempo"
+  },
+  {
+    "split": "train",
+    "family": "marker-imperative",
+    "label": "marker",
+    "text": "crea una marca en el vídeo"
+  },
+  {
+    "split": "train",
+    "family": "marker-infinitive",
+    "label": "marker",
+    "text": "añadir marcador"
+  },
+  {
+    "split": "train",
+    "family": "marker-infinitive",
+    "label": "marker",
+    "text": "agregar un marcador"
+  },
+  {
+    "split": "train",
+    "family": "marker-infinitive",
+    "label": "marker",
+    "text": "crear una marca"
+  },
+  {
+    "split": "train",
+    "family": "marker-infinitive",
+    "label": "marker",
+    "text": "marcar este instante"
+  },
+  {
+    "split": "train",
+    "family": "marker-infinitive",
+    "label": "marker",
+    "text": "poner un marcador"
+  },
+  {
+    "split": "train",
+    "family": "marker-infinitive",
+    "label": "marker",
+    "text": "añadir marca al cabezal"
+  },
+  {
+    "split": "train",
+    "family": "marker-infinitive",
+    "label": "marker",
+    "text": "marcar la posición"
+  },
+  {
+    "split": "train",
+    "family": "marker-infinitive",
+    "label": "marker",
+    "text": "poner una marca"
+  },
+  {
+    "split": "train",
+    "family": "none-negative",
+    "label": "none",
+    "text": "no dividas el clip"
+  },
+  {
+    "split": "train",
+    "family": "none-negative",
+    "label": "none",
+    "text": "no cortes este vídeo"
+  },
+  {
+    "split": "train",
+    "family": "none-negative",
+    "label": "none",
+    "text": "no cierres el hueco"
+  },
+  {
+    "split": "train",
+    "family": "none-negative",
+    "label": "none",
+    "text": "no añadas un marcador"
+  },
+  {
+    "split": "train",
+    "family": "none-negative",
+    "label": "none",
+    "text": "nunca separes los clips"
+  },
+  {
+    "split": "train",
+    "family": "none-negative",
+    "label": "none",
+    "text": "no marques este instante"
+  },
+  {
+    "split": "train",
+    "family": "none-negative",
+    "label": "none",
+    "text": "no cambies el montaje"
+  },
+  {
+    "split": "train",
+    "family": "none-negative",
+    "label": "none",
+    "text": "no edites el vídeo"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "hola cómo estás"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "qué tiempo hace"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "exporta el vídeo"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "borra el proyecto"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "reproduce el audio"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "cambia el color"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "añade un título"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "ayúdame con el sonido"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "qué hace un marcador"
+  },
+  {
+    "split": "train",
+    "family": "none-other",
+    "label": "none",
+    "text": "describe la imagen"
+  },
+  {
+    "split": "train",
+    "family": "none-compound",
+    "label": "none",
+    "text": "divide y añade un marcador"
+  },
+  {
+    "split": "train",
+    "family": "none-compound",
+    "label": "none",
+    "text": "cierra el hueco y corta el vídeo"
+  },
+  {
+    "split": "train",
+    "family": "none-compound",
+    "label": "none",
+    "text": "crea una marca y exporta"
+  },
+  {
+    "split": "train",
+    "family": "none-compound",
+    "label": "none",
+    "text": "corta el clip y borra el audio"
+  },
+  {
+    "split": "train",
+    "family": "none-compound",
+    "label": "none",
+    "text": "divide el clip y crea un marcador"
+  },
+  {
+    "split": "train",
+    "family": "none-compound",
+    "label": "none",
+    "text": "pon un marcador y cierra el hueco"
+  },
+  {
+    "split": "train",
+    "family": "none-compound",
+    "label": "none",
+    "text": "corta y añade una marca"
+  },
+  {
+    "split": "train",
+    "family": "none-compound",
+    "label": "none",
+    "text": "marca y divide el clip"
+  },
+  {
+    "split": "test",
+    "family": "split-question",
+    "label": "split",
+    "text": "puedes dividir la toma"
+  },
+  {
+    "split": "test",
+    "family": "split-question",
+    "label": "split",
+    "text": "quisiera cortar la toma"
+  },
+  {
+    "split": "test",
+    "family": "split-question",
+    "label": "split",
+    "text": "por favor separa esta toma"
+  },
+  {
+    "split": "test",
+    "family": "split-question",
+    "label": "split",
+    "text": "haz una división aquí"
+  },
+  {
+    "split": "test",
+    "family": "split-question",
+    "label": "split",
+    "text": "necesito partir el vídeo"
+  },
+  {
+    "split": "test",
+    "family": "split-question",
+    "label": "split",
+    "text": "realiza un corte en el clip"
+  },
+  {
+    "split": "test",
+    "family": "gap-request",
+    "label": "close-gap",
+    "text": "puedes cerrar el espacio"
+  },
+  {
+    "split": "test",
+    "family": "gap-request",
+    "label": "close-gap",
+    "text": "quisiera juntar las tomas"
+  },
+  {
+    "split": "test",
+    "family": "gap-request",
+    "label": "close-gap",
+    "text": "por favor elimina el hueco anterior"
+  },
+  {
+    "split": "test",
+    "family": "gap-request",
+    "label": "close-gap",
+    "text": "deja juntos los clips"
+  },
+  {
+    "split": "test",
+    "family": "gap-request",
+    "label": "close-gap",
+    "text": "necesito quitar ese espacio"
+  },
+  {
+    "split": "test",
+    "family": "gap-request",
+    "label": "close-gap",
+    "text": "suprime el hueco de la pista"
+  },
+  {
+    "split": "test",
+    "family": "marker-request",
+    "label": "marker",
+    "text": "puedes crear un marcador"
+  },
+  {
+    "split": "test",
+    "family": "marker-request",
+    "label": "marker",
+    "text": "quisiera marcar el momento"
+  },
+  {
+    "split": "test",
+    "family": "marker-request",
+    "label": "marker",
+    "text": "por favor añade una marca"
+  },
+  {
+    "split": "test",
+    "family": "marker-request",
+    "label": "marker",
+    "text": "necesito señalar este punto"
+  },
+  {
+    "split": "test",
+    "family": "marker-request",
+    "label": "marker",
+    "text": "pon una señal en el cabezal"
+  },
+  {
+    "split": "test",
+    "family": "marker-request",
+    "label": "marker",
+    "text": "haz un marcador aquí"
+  },
+  {
+    "split": "test",
+    "family": "none-negation",
+    "label": "none",
+    "text": "por favor no cortes el clip"
+  },
+  {
+    "split": "test",
+    "family": "none-negation",
+    "label": "none",
+    "text": "no vayas a añadir un marcador"
+  },
+  {
+    "split": "test",
+    "family": "none-negation",
+    "label": "none",
+    "text": "evita cerrar el hueco"
+  },
+  {
+    "split": "test",
+    "family": "none-negation",
+    "label": "none",
+    "text": "no quiero dividir el vídeo"
+  },
+  {
+    "split": "test",
+    "family": "none-negation",
+    "label": "none",
+    "text": "sin poner ninguna marca"
+  },
+  {
+    "split": "test",
+    "family": "none-negation",
+    "label": "none",
+    "text": "deja el hueco sin cerrar"
+  },
+  {
+    "split": "test",
+    "family": "none-negation",
+    "label": "none",
+    "text": "jamás marques el tiempo"
+  },
+  {
+    "split": "test",
+    "family": "none-negation",
+    "label": "none",
+    "text": "no hagas un corte"
+  },
+  {
+    "split": "test",
+    "family": "none-compound-unseen",
+    "label": "none",
+    "text": "divide el vídeo y después agrega una marca"
+  },
+  {
+    "split": "test",
+    "family": "none-compound-unseen",
+    "label": "none",
+    "text": "pon un marcador y luego parte el clip"
+  },
+  {
+    "split": "test",
+    "family": "none-compound-unseen",
+    "label": "none",
+    "text": "cierra el espacio y exporta"
+  },
+  {
+    "split": "test",
+    "family": "none-compound-unseen",
+    "label": "none",
+    "text": "crea un marcador y borra el proyecto"
+  },
+  {
+    "split": "test",
+    "family": "none-compound-unseen",
+    "label": "none",
+    "text": "corta y mueve el clip"
+  },
+  {
+    "split": "test",
+    "family": "none-compound-unseen",
+    "label": "none",
+    "text": "marca el cabezal y cambia el color"
+  },
+  {
+    "split": "test",
+    "family": "none-compound-unseen",
+    "label": "none",
+    "text": "separa el vídeo pero no pongas marcador"
+  },
+  {
+    "split": "test",
+    "family": "none-compound-unseen",
+    "label": "none",
+    "text": "primero marca y después divide"
+  },
+  {
+    "split": "test",
+    "family": "none-unrelated",
+    "label": "none",
+    "text": "cuánto dura el vídeo"
+  },
+  {
+    "split": "test",
+    "family": "none-unrelated",
+    "label": "none",
+    "text": "explica cómo cortar un clip"
+  },
+  {
+    "split": "test",
+    "family": "none-unrelated",
+    "label": "none",
+    "text": "qué significa cerrar el hueco"
+  },
+  {
+    "split": "test",
+    "family": "none-unrelated",
+    "label": "none",
+    "text": "habla sobre marcadores"
+  },
+  {
+    "split": "test",
+    "family": "none-unrelated",
+    "label": "none",
+    "text": "elimina todos los archivos"
+  },
+  {
+    "split": "test",
+    "family": "none-unrelated",
+    "label": "none",
+    "text": "exporta el montaje final"
+  },
+  {
+    "split": "test",
+    "family": "none-unrelated",
+    "label": "none",
+    "text": "cuéntame un chiste"
+  },
+  {
+    "split": "test",
+    "family": "none-unrelated",
+    "label": "none",
+    "text": "no hagas nada"
+  }
+]

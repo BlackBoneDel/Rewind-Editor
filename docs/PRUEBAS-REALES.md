@@ -33,7 +33,7 @@ Esta guía ayuda a recoger evidencia en dispositivos físicos. **No es una certi
 ## Cambios visuales aproximados
 
 1. Elige un vídeo local de 1 a 60 s y hasta 20 MiB, con un cambio claro conocido; selecciona el clip y abre **Asistente → Buscar cambios visuales**. Si necesitas una muestra controlada, `tests/fixtures/scene-flash.webm` del repositorio contiene negro, blanco y negro.
-2. **Esperado:** se proponen puntos orientativos y «Ir a» mueve solo el cabezal; no aparecen cortes ni marcadores nuevos. Comprueba manualmente cada sugerencia. Los cambios entre muestras, el movimiento y los destellos pueden dar omisiones o falsos positivos; el porcentaje no es confianza.
+2. **Esperado:** se proponen puntos orientativos y «Ir a» mueve solo el cabezal; no aparecen cortes ni marcadores nuevos automáticamente. Comprueba manualmente cada sugerencia. Selecciona puntos, prepara y confirma marcadores solo en una copia: deben aparecer únicamente tras confirmar y deshacerse juntos. Son marcadores de secuencia, no siguen a los clips. Los cambios entre muestras, el movimiento y los destellos pueden dar omisiones o falsos positivos; el porcentaje no es confianza.
 3. Prueba un clip recortado, cancela durante el análisis y modifica el proyecto antes de que termine. **Esperado:** no se aplican ediciones y las sugerencias obsoletas no se muestran. Si el navegador no puede decodificar el vídeo en worker debe informar del error y conservar el proyecto.
 
 ## Registro recomendado
