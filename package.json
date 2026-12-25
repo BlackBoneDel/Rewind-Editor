@@ -1,12 +1,13 @@
 {
   "name": "rewind-editor",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
-    "test": "vitest run src",
+    "test": "vitest run src && node --test experiments/assistant-intent/intent-model.test.mjs",
+    "experiment:assistant": "node experiments/assistant-intent/run.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test:e2e": "playwright test",
     "test:repeat": "node scripts/repeat-tests.mjs",

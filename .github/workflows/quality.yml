@@ -81,6 +81,8 @@ jobs:
           - { file: tests/e2e/text-project-validation.spec.ts, label: validacion-texto }
     name: WebKit diagnóstico (${{ matrix.label }})
     runs-on: ubuntu-24.04
+    # La instalación de WebKit puede bloquearse: fallar explícitamente en vez de esperar seis horas.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

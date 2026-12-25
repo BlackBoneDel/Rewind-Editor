@@ -22,7 +22,7 @@ Abre `http://localhost:4173/` en un navegador compatible y espera el aviso «Apl
 
 ## Análisis visual experimental
 
-En **Asistente**, selecciona un clip de vídeo y abre **Buscar cambios visuales** para revisar posibles cambios. Compara dos muestras por segundo y permite mover el cabezal; no detecta significado ni modifica el proyecto. Admite clips de 1–60 s, archivos de hasta 20 MiB y vídeo de hasta 8,3 megapíxeles. Movimientos, destellos y cortes entre muestras pueden dar falsos resultados; revisa cada punto. Consulta [método y límites](docs/EXPERIMENTO-ASISTENTE.md).
+En **Asistente**, selecciona un clip de vídeo y abre **Buscar cambios visuales** para revisar posibles cambios. Compara dos muestras por segundo; no detecta significado ni edita automáticamente. Puedes seleccionar puntos y confirmar un lote de marcadores de secuencia, que se puede deshacer de una vez y no corta clips. Los marcadores no se desplazan con los clips. Admite clips de 1–60 s, archivos de hasta 20 MiB y vídeo de hasta 8,3 megapíxeles. Movimientos, destellos y cortes entre muestras pueden dar falsos resultados; revisa cada punto. Consulta [método y límites](docs/EXPERIMENTO-ASISTENTE.md).
 
 ## Voz local experimental
 

@@ -3,10 +3,11 @@ import {VoicePanel} from './VoicePanel';
 import {SceneAnalysisPanel} from './SceneAnalysisPanel';
 import {formatTime, type Project} from './core/project';
 import {parseAssistantCommand, type AssistantProposal} from './core/assistant-actions';
+import type {SceneMarkerProposal} from './core/scene-markers';
 
-type Props={project:Project;selected:string|null;time:number;revision:number;disabled:boolean;blob?:Blob;onSeek:(time:number)=>void;onApply:(proposal:AssistantProposal)=>string};
+type Props={project:Project;selected:string|null;time:number;revision:number;disabled:boolean;blob?:Blob;onSeek:(time:number)=>void;onApply:(proposal:AssistantProposal)=>string;onApplyMarkers:(proposal:SceneMarkerProposal)=>string};
 /** El analizador de órdenes usa reglas; la voz es una opción separada y explícita. */
-export function AssistantLab({project,selected,time,revision,disabled,blob,onSeek,onApply}:Props){
+export function AssistantLab({project,selected,time,revision,disabled,blob,onSeek,onApply,onApplyMarkers}:Props){
  const [command,setCommand]=useState(''),[proposal,setProposal]=useState<AssistantProposal|null>(null),[message,setMessage]=useState('');
  const clip=project.clips.find(c=>c.id===selected);
  const stale=!!proposal&&(proposal.revision!==revision||proposal.time!==time||proposal.clipId!==selected);
@@ -28,7 +29,7 @@ export function AssistantLab({project,selected,time,revision,disabled,blob,onSee
   <button type="button" className="secondary-button" disabled={disabled} onClick={prepare}>Preparar propuesta</button>
   {proposal&&<div className="assistant-proposal"><strong>Propuesta sin aplicar</strong>{!stale&&<p>{proposal.action==='split'?`Dividir ${clip?.name??'el clip'} en ${formatTime(proposal.time,project.fps)}.`:proposal.action==='close-gap'?`Cerrar el hueco anterior de ${clip?.name??'el clip'}. Solo se desplaza esta pista y puede cambiar la sincronización.`:`Añadir marcador en ${formatTime(proposal.time,project.fps)}.`}</p>}{stale?<p>La selección, el cabezal o el proyecto cambiaron. Prepara otra propuesta.</p>:<button type="button" className="secondary-button" disabled={disabled} onClick={confirm}>Confirmar propuesta</button>}<button type="button" className="secondary-button" onClick={()=>{setProposal(null);setMessage('Propuesta descartada.');}}>Descartar propuesta</button></div>}
   {message&&<p role="status">{message}</p>}
-  <SceneAnalysisPanel project={project} clip={clip} blob={blob} revision={revision} disabled={disabled} onSeek={onSeek}/>
+  <SceneAnalysisPanel project={project} clip={clip} blob={blob} revision={revision} disabled={disabled} onSeek={onSeek} onApplyMarkers={onApplyMarkers}/>
   <VoicePanel disabled={disabled} onUse={text=>{setCommand(text.slice(0,120));setProposal(null);setMessage('Texto copiado; revísalo antes de preparar la propuesta.');}}/>
  </div>;
 }
