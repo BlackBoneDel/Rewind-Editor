@@ -20,6 +20,12 @@ npm run preview -- --port 4173
 
 Abre `http://localhost:4173/` en un navegador compatible y espera el aviso «Aplicación preparada para abrir sin conexión» en la biblioteca. Después puedes cerrar el servidor y volver a abrir **esa misma dirección y origen**: la interfaz, el exportador y los medios de ejemplo se sirven desde la caché local. La primera preparación requiere servir los archivos localmente; abrir `index.html` directamente con `file://` no está soportado. El navegador puede desactivar o borrar la caché; si ocurre, repite la preparación. Las actualizaciones se activan cuando se cierran las pestañas de la versión anterior. La caché de interfaz no almacena proyectos ni medios del usuario: estos siguen en IndexedDB/OPFS y están sujetos a sus límites y posibles borrados. No se requiere un servidor remoto ni se suben medios.
 
+## Compartir un enlace
+
+Al compartir la dirección pública, las aplicaciones compatibles pueden mostrar el título y la imagen de presentación de Rewind. El nombre del proyecto aparece en la pestaña del navegador mientras está abierto, pero **los proyectos se guardan localmente**: un enlace no transfiere sus medios ni genera una vista previa del proyecto para otra persona. Para trasladarlo, utiliza una copia `.rewindpack` y comparte el archivo por un medio de tu elección. Algunas aplicaciones almacenan la vista previa del enlace en caché.
+
+La interfaz emplea puntuación colgante para las citas cuando el navegador la admite. El texto del lienzo y los subtítulos conservan las mismas métricas en el visor y en la exportación; no se cambia su composición automáticamente.
+
 ## Análisis visual experimental
 
 En **Asistente**, selecciona un clip de vídeo y abre **Buscar cambios visuales** para revisar posibles cambios. Compara dos muestras por segundo; no detecta significado ni edita automáticamente. Puedes seleccionar puntos y confirmar un lote de marcadores de secuencia, que se puede deshacer de una vez y no corta clips. Los marcadores no se desplazan con los clips. Admite clips de 1–60 s, archivos de hasta 20 MiB y vídeo de hasta 8,3 megapíxeles. Movimientos, destellos y cortes entre muestras pueden dar falsos resultados; revisa cada punto. Consulta [método y límites](docs/EXPERIMENTO-ASISTENTE.md).
