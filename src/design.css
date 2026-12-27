@@ -230,3 +230,6 @@ button, input, select, textarea { font-family: inherit; }
 .home .project-card:hover { background: var(--surface-raised); border-color: #718070; }
 .home-footer { color: var(--text-muted); font-size: 11px; }
 .home-footer b { color: var(--text-muted); }
+/* El aviso no debe impedir el uso de los controles que queden debajo. */
+.toast { pointer-events: none; background: #2b322d; border-color: #718070; color: var(--text); box-shadow: 0 10px 35px rgba(31, 38, 34, .7); }
+.toast button { pointer-events: auto; color: var(--text); }
