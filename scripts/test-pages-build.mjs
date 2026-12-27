@@ -19,6 +19,20 @@ try {
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  const response=await page.goto(origin+base);if(!response?.ok())throw Error(`Inicio HTTP ${response?.status()}`);
  await page.locator('.home-offline').getByText('Aplicación preparada para abrir sin conexión').waitFor({timeout:45000});
+ // El manifiesto y los iconos deben conservar la subruta también sin conexión.
+ const manifestURL=await page.locator('link[rel=manifest]').evaluate(el=>el.href);
+ const manifest=await (await page.request.get(manifestURL)).json();
+ if(manifest.id!==undefined)throw Error('El identificador debe derivarse de start_url para conservar la subruta.');
+ for(const value of [manifest.start_url,manifest.scope])if(new URL(value,manifestURL).href!==origin+base)throw Error('Manifiesto fuera de la subruta de Pages');
+ if(manifest.display!=='standalone'||!manifest.icons.some(icon=>icon.purpose==='maskable'&&icon.sizes==='512x512'))throw Error('Manifiesto instalable incompleto');
+ const iconURLs=manifest.icons.map(icon=>new URL(icon.src,manifestURL).href);
+ if(iconURLs.some(url=>!url.startsWith(origin+base)))throw Error('Icono fuera de la subruta de Pages');
+ // Comprueba el manifiesto procesado por Chromium: el id se resuelve distinto de start_url.
+ const cdp=await context.newCDPSession(page),processed=await cdp.send('Page.getAppManifest');
+ if(processed.errors.length||processed.manifest?.id!==origin+base||processed.manifest?.startUrl!==origin+base||processed.manifest?.scope!==origin+base)throw Error(`Manifiesto procesado inválido: ${JSON.stringify(processed)}`);
+ const installability=await cdp.send('Page.getInstallabilityErrors');if(installability.installabilityErrors.length)throw Error(`Instalación no disponible en Chromium: ${JSON.stringify(installability.installabilityErrors)}`);await cdp.detach();
+
+
  await page.getByRole('button',{name:'Probar con el video incluido'}).click();
  await page.locator('.timeline-clip.video').waitFor();await page.locator('.saved').getByText('Guardado localmente').waitFor();
  if(!new URL(page.url()).pathname.startsWith(base))throw Error('El proyecto salió de la ruta de publicación');
@@ -30,6 +44,7 @@ try {
  try{const video=await input.getPrimaryVideoTrack();if(!video||await video.getCodedWidth()!==1280||await video.getCodedHeight()!==720||await input.computeDuration()>1.2||bytes.length<1000)throw Error('Salida de video inválida');}finally{input.dispose();}
  await page.locator('.saved').getByText('Guardado localmente').waitFor();await page.getByRole('button',{name:'Volver a proyectos'}).click();
  await page.getByRole('link',{name:'Abrir proyecto Proyecto de prueba'}).waitFor();await context.setOffline(true);await page.reload();
+ const cachedInstallFiles=await page.evaluate(async urls=>Promise.all(urls.map(async url=>(await fetch(url)).ok)),[manifestURL,...iconURLs]);if(cachedInstallFiles.some(ok=>!ok))throw Error('Los recursos de instalación no están disponibles sin conexión.');
  await page.getByText('Inspeccionar JSON de Concat (solo lectura)').click();await page.getByLabel('Elegir JSON de Concat (máximo 2 MiB)').setInputFiles({name:'concat.json',mimeType:'application/json',buffer:Buffer.from('{"concat-project":1,"items":{"c1":{}}}')});await page.getByRole('region',{name:'Inspección de Concat'}).getByText('Elementos: 1').waitFor();await page.getByRole('button',{name:'Borrar informe'}).click();
  await page.getByRole('link',{name:'Abrir proyecto Proyecto de prueba'}).click();await page.locator('.timeline-clip.video').waitFor();await page.locator('.timeline-clip.video').click();await page.getByRole('button',{name:'Ajustar escala de video'}).focus();await page.keyboard.press('ArrowLeft');if(await page.getByRole('spinbutton',{name:'Escala %'}).inputValue()!=='95')throw Error('La escala de video no cambió offline.');await page.getByRole('button',{name:'Girar video'}).focus();await page.keyboard.press('Shift+ArrowRight');if(await page.getByRole('spinbutton',{name:'Rotación'}).inputValue()!=='15')throw Error('La rotación de video no cambió offline.');await page.getByRole('button',{name:'Deshacer',exact:true}).click();await page.getByRole('button',{name:'Deshacer',exact:true}).click();
  await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/tono.wav'));await page.getByRole('button',{name:'Audio',exact:true}).first().click();await page.getByRole('button',{name:'Añadir tono.wav',exact:true}).click();await page.getByText('Audio preparado en memoria: tono.wav').waitFor({timeout:30000});await page.getByRole('img',{name:'Forma de onda de tono.wav'}).waitFor({timeout:30000});await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/tono-44100.mp3'));await page.getByRole('button',{name:'Añadir tono-44100.mp3',exact:true}).click();await page.getByRole('button',{name:'Analizar forma de onda de tono-44100.mp3'}).click();await page.getByRole('img',{name:'Forma de onda de tono-44100.mp3'}).waitFor({timeout:30000});await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/pausas.ogg'));await page.getByRole('button',{name:'Analizar forma de onda de pausas.ogg'}).click();await page.getByText('Forma de onda analizada: pausas.ogg').waitFor({timeout:30000});await page.locator('.timeline-clip.audio').filter({hasText:'tono.wav'}).click();await page.locator('.inspector-tabs').getByRole('button',{name:'Audio'}).click();await page.getByRole('button',{name:'Analizar silencios'}).click();await page.getByText('No se encontraron cortes aplicables.').waitFor({timeout:30000});
