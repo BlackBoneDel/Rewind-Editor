@@ -22,7 +22,7 @@ import { CANVAS_FORMATS,canvasFormatOf,setCanvasFormat } from './core/canvas-for
 import {DockButton,WorkspaceResize} from './WorkspaceControls';
 import {DEFAULT_WORKSPACE_LAYOUT,PANEL_MIN_WIDTH,PANEL_MAX_WIDTH,TIMELINE_MIN_HEIGHT,TIMELINE_MAX_HEIGHT,parseWorkspaceLayout,type WorkspaceLayout} from './core/workspace-layout';
 const WORKSPACE_LAYOUT_KEY='rewind-workspace-layout-v1';
-const compactWorkspace=()=>window.matchMedia('(max-width: 560px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse)').matches;
+const compactWorkspace=()=>window.matchMedia('(max-width: 560px), (max-width: 1000px) and (max-height: 500px)').matches;
 function readWorkspaceLayout():WorkspaceLayout {try{return parseWorkspaceLayout(localStorage.getItem(WORKSPACE_LAYOUT_KEY));}catch{return {...DEFAULT_WORKSPACE_LAYOUT};}}
 import { PreparedAudioCache,eligibleForPreparation,eligibleForVisualWaveform } from './lib/prepared-audio';
 import {waveformPath,type Waveform} from './lib/waveform';
