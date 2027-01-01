@@ -1,6 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {holdNextPreparation} from './helpers/preparation-timing';
 
 async function open(page:Page){await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));await page.goto('/?project=legacy');await expect(page.locator('.saved')).toContainText('Guardado');}
 function wave(rate:number,channels:number,seconds:number,hz=440):Buffer{
@@ -23,7 +24,7 @@ for(const {rate,channels,seconds} of [{rate:48000,channels:1,seconds:2},{rate:44
  expect(result.signal).toBeGreaterThan(.02);expect(result.difference).toBeLessThan(.001);expect(result.max).toBeLessThan(.02);expect(result.channels).toBe(2);
 });
 test('permite cancelar sin dejar una preparación tardía activa',async({page})=>{
- await open(page);await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/tono.wav'));await page.getByRole('button',{name:'Audio',exact:true}).first().click();await page.getByRole('button',{name:'Añadir tono.wav',exact:true}).click();await page.getByRole('button',{name:'Cancelar preparación'}).click();await expect(page.getByText('Preparando tono.wav')).toHaveCount(0);await page.waitForTimeout(1000);await expect(page.getByText('Audio preparado en memoria: tono.wav')).toHaveCount(0);await page.getByRole('button',{name:'Preparar tono.wav',exact:true}).click();await expect(page.getByText('Audio preparado en memoria: tono.wav')).toBeVisible({timeout:30000});
+ await open(page);await page.locator('input[type=file]').first().setInputFiles(resolve('tests/fixtures/tono.wav'));await page.getByRole('button',{name:'Audio',exact:true}).first().click();await holdNextPreparation(page);await page.getByRole('button',{name:'Añadir tono.wav',exact:true}).click();await page.getByRole('button',{name:'Cancelar preparación'}).click();await expect(page.getByText('Preparando tono.wav')).toHaveCount(0);await page.waitForTimeout(1700);await expect(page.getByText('Audio preparado en memoria: tono.wav')).toHaveCount(0);await page.getByRole('button',{name:'Preparar tono.wav',exact:true}).click();await expect(page.getByText('Audio preparado en memoria: tono.wav')).toBeVisible({timeout:30000});
 });
 test('usa la ruta normal cuando el WAV supera los límites reales de preparación',async({page,browserName})=>{
  test.skip(browserName!=='chromium','La exportación de respaldo se comprueba en Chromium.');test.setTimeout(120_000);await open(page);await page.locator('input[type=file]').first().setInputFiles({name:'alta-frecuencia.wav',mimeType:'audio/wav',buffer:wave(96000,1,1)});await page.getByRole('button',{name:'Audio',exact:true}).first().click();await page.getByRole('button',{name:'Añadir alta-frecuencia.wav',exact:true}).click();await expect(page.getByText('No se preparó alta-frecuencia.wav; se procesará al exportar.')).toBeVisible({timeout:30000});const output=await download(page);const rms=await page.evaluate(async data=>{const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),ctx=new AudioContext();try{const audio=await ctx.decodeAudioData(bytes.buffer),samples=audio.getChannelData(0);let power=0;for(const x of samples)power+=x*x;return Math.sqrt(power/samples.length);}finally{await ctx.close();}},output);expect(rms).toBeGreaterThan(.01);
