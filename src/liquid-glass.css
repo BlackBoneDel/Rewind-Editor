@@ -208,12 +208,12 @@
 /* La biblioteca conserva todas sus acciones incluso cuando hay vistas ligeras o medios ausentes. */
 .app .library { container: glass-library / inline-size; }
 @container glass-library (min-width: 250px) {
-  .app .asset-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-  .app .asset-card { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 5px; padding: 6px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
-  .app .asset-thumb { width: 100%; height: auto; aspect-ratio: 16/9; flex: 0 0 100%; }
-  .app .asset-info { flex: 1 1 calc(100% - 30px); }
-  .app .asset-card .link-button { flex: 1 1 100%; min-width: 0; }
-  .app .asset-card .icon-button { flex: 0 0 28px; width: 28px; height: 28px; background: rgba(255,255,255,.12); }
+  .app .asset-list:not(.asset-list-audio) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .app .asset-list:not(.asset-list-audio) .asset-card { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 5px; padding: 6px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+  .app .asset-list:not(.asset-list-audio) .asset-thumb { width: 100%; height: auto; aspect-ratio: 16/9; flex: 0 0 100%; }
+  .app .asset-list:not(.asset-list-audio) .asset-info { flex: 1 1 calc(100% - 30px); }
+  .app .asset-list:not(.asset-list-audio) .asset-card .link-button { flex: 1 1 100%; min-width: 0; }
+  .app .asset-list:not(.asset-list-audio) .asset-card .icon-button { flex: 0 0 28px; width: 28px; height: 28px; background: rgba(255,255,255,.12); }
 }
 .app .selected-summary { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); border-radius: 12px; }
 .app .selected-icon { background: rgba(255,255,255,.12); color: white; border-radius: 9px; }
