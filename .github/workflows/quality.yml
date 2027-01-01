@@ -79,6 +79,8 @@ jobs:
           - { file: tests/e2e/preview-rotation-handle.spec.ts, label: giro }
           - { file: tests/e2e/preview-video-handles.spec.ts, label: visor-video }
           - { file: tests/e2e/mobile-touch-design.spec.ts, label: tactil-movil }
+          - { file: tests/e2e/prepared-audio.spec.ts, label: preparacion-audio }
+          - { file: tests/e2e/waveform.spec.ts, label: forma-onda }
           - { file: tests/e2e/text-project-validation.spec.ts, label: validacion-texto }
     name: WebKit diagnóstico (${{ matrix.label }})
     runs-on: ubuntu-24.04
