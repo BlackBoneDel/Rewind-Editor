@@ -231,7 +231,7 @@
 
 /* En superficies táctiles pequeñas se evita que los botones se superpongan.
    El transporte desplaza horizontalmente sus acciones en vez de recortarlas. */
-@media (pointer: coarse) and (max-width: 560px), (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
+@media (max-width: 560px), (max-width: 1000px) and (max-height: 500px) {
   .app .transport:not(.transport-vertical) {
     display: flex;
     overflow-x: auto;
@@ -259,10 +259,14 @@
 }
 /* El transporte se arrastra: no aplicar filtros a una superficie que se mueve. */
 .app .transport-floating { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28,28,30,.96); }
-@media (pointer: coarse) and (max-width: 560px) {
-  /* Inicio ya está disponible en la barra móvil: se evita un duplicado para dar espacio. */
-  .app .topbar .brand-mark, .app .topbar .header-actions > button[aria-label='Volver a proyectos'] { display: none; }
+@media (max-width: 560px) {
+  .app .topbar .brand-mark { display: none; }
   .app .topbar .brand { font-size: 14px; }
   .app .header-actions :is(.icon-button,.help-button) { flex: 0 0 40px; width: 40px; height: 44px; }
   .app .header-actions .export-button { min-height: 44px; }
+}
+
+@media (max-width: 350px) {
+  /* Se conserva el acceso a proyectos sin comprimir los botones. */
+  .app .topbar .brand { display: none; }
 }

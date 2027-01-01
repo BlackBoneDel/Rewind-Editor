@@ -5,7 +5,6 @@ test.use({hasTouch:true});
 for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){
  test(`transporte táctil sin solapamientos y desplazable en ${viewport.width} × ${viewport.height}`,async({page})=>{
   await page.setViewportSize(viewport);
-  test.skip(!await page.evaluate(()=>matchMedia('(pointer: coarse)').matches),'El motor no expone puntero táctil en este perfil');
   await page.goto('/?project=legacy');await expect(page.locator('.lock-overlay')).toHaveCount(0,{timeout:20000});
   const transport=page.locator('.transport:not(.transport-vertical)');
   const geometry=await transport.evaluate(el=>{
@@ -28,9 +27,8 @@ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,
 
 test('barra móvil compacta mantiene acciones alcanzables y entradas legibles',async({page})=>{
  await page.setViewportSize({width:320,height:568});
- test.skip(!await page.evaluate(()=>matchMedia('(pointer: coarse)').matches),'El motor no expone puntero táctil en este perfil');
  await page.goto('/?project=legacy');await expect(page.locator('.lock-overlay')).toHaveCount(0,{timeout:20000});
- for(const label of ['Descargar proyecto JSON','Deshacer','Rehacer','Ayuda','Exportar']){
+ for(const label of ['Volver a proyectos','Descargar proyecto JSON','Deshacer','Rehacer','Ayuda','Exportar']){
   const button=page.locator('.topbar').getByRole('button',{name:label,exact:true});const box=(await button.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(40);expect(box.height).toBeGreaterThanOrEqual(44);expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(320);
  }
@@ -42,7 +40,6 @@ test('barra móvil compacta mantiene acciones alcanzables y entradas legibles',a
 
 test('el transporte vertical conserva controles táctiles y permite restablecerse',async({page})=>{
  await page.setViewportSize({width:390,height:844});
- test.skip(!await page.evaluate(()=>matchMedia('(pointer: coarse)').matches),'El motor no expone puntero táctil en este perfil');
  await page.goto('/?project=legacy');await expect(page.locator('.lock-overlay')).toHaveCount(0,{timeout:20000});
  const transport=page.locator('.transport');await transport.evaluate(el=>el.scrollLeft=el.scrollWidth);await page.getByRole('button',{name:'Poner controles en vertical'}).tap();
  await expect(transport).toHaveClass(/transport-vertical/);await expect(transport).toHaveCSS('backdrop-filter','none');
