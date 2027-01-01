@@ -11,3 +11,9 @@
 - Los colores de texto se ajustan por contraste: el botón azul exacto utiliza texto oscuro, y el foco de teclado mantiene un anillo visible. Las preferencias de movimiento reducido desactivan transiciones.
 
 La batería automatizada comprueba interfaz, accesibilidad, edición, reproducción y una línea de tiempo con más de veinte clips sin blur. Se necesitan mediciones con vídeos reales y dispositivos físicos para valorar el rendimiento, en particular Safari y Edge; WebKit/Chromium automatizados no equivalen a esas pruebas.
+
+## Revisión táctil del diseño
+
+- **Aplicado:** el transporte horizontal desplaza sus botones en vez de superponerlos cuando no caben; en móvil se puede deslizar lateralmente para acceder a los controles del extremo. Los controles principales del transporte usan un mínimo de 40 px de ancho; en la cabecera de teléfono vertical los iconos miden al menos 40 px de ancho y 44 px de altura. En teléfono el acceso duplicado a inicio de la cabecera se omite porque sigue disponible en la navegación inferior.
+- **Aplicado:** los paneles móviles superpuestos y el transporte flotante no desenfocan el vídeo que tienen detrás. Se mantienen el fondo oscuro, la posición personalizable y el fallback de las demás superficies.
+- **Verificar en dispositivos reales:** legibilidad y manejo del transporte en pantallas pequeñas, teclado virtual al editar texto, giros, lector de pantalla, notch y gestos del sistema. Confirmar también memoria, códecs y exportación con archivos reales; la emulación no certifica una versión concreta de Android o iOS.

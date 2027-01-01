@@ -1,6 +1,6 @@
 # Adaptación móvil e instalación en pantalla de inicio
 
-Rewind es una aplicación web local, no una aplicación nativa. La vista estrecha conserva visor, línea de tiempo y controles existentes y añade una barra táctil de acceso a inicio, biblioteca, importación e inspector. En un teléfono horizontal y de poca altura la barra pasa al lateral y el visor y la línea de tiempo quedan uno junto al otro. La altura de la línea de tiempo se ajusta en vertical o en escritorio; en horizontal corto se distribuye automáticamente. La línea de tiempo y las barras de herramientas pueden desplazarse de forma independiente.
+Rewind es una aplicación web local, no una aplicación nativa. La vista estrecha conserva visor, línea de tiempo y controles existentes y añade una barra táctil de acceso a inicio, biblioteca, importación e inspector. En un teléfono horizontal y de poca altura la barra pasa al lateral y el visor y la línea de tiempo quedan uno junto al otro. La altura de la línea de tiempo se ajusta en vertical o en escritorio; en horizontal corto se distribuye automáticamente. La línea de tiempo y las barras de herramientas pueden desplazarse de forma independiente. En una pantalla táctil estrecha, desliza horizontalmente la barra de controles del visor para acceder a todas las acciones de reproducción; los botones no se superponen.
 
 ## Añadir a inicio
 
